@@ -1,5 +1,8 @@
-XrSfBUUdv0jN6z8kfr6RR8OlgNcLQvku0E2F8PBOl7IvprzcXtGLo7JNJgP6rb+FxzUGoCNlk9gvqvQd78Kj4igeq2G7o5cTdOywXxX2QMlJ5iheSQQ80jS8fYOAU8chmUOOlHwfUiZSADuQtpF2799H8dgqkHQnPf9ls2XYVMsdXBK3Wu+X5ChxSstDAGXrbhBvOJON9rYCjx0QXqk2glicfFVZhbhUSd7keB5A+f26e0qs4BrR1+/IjuAXCF2hKTVgdgsVjQa7fDv6YMx4Uw78oiTGVX/dbn0fsD9x9AtcnmaQaDMjmy1WAc0IrJCsPrr3m85jmJUsblroLCghD2zdgWUTuJj4Kz1wH9kOCIOgOVaYlk8rcxo8M32muCBekS3Idh3pYGpkscnB7WNB1Rx3mgSExrtFdIts5s5iZmtNDpfIdTOiOUYVbl892t88oCtsyI0dVCD/bdk4OWzbJFGo9YlevQY1IyeTZYAza1/S2TLUTM7RyPf5Ak1AC7nl
-0.3.0
-784234479e623c9372e5dca0763ecf0488098d177f9d1f79425f1111a013c2db
-• Het startmenu krijgt nu dezelfde kleuren als je taakbalk. De tekst wordt vanzelf wit of zwart, zodat alles leesbaar blijft.
-• Wil je dat niet, zet dan bij "Taakbalk" de schakelaar "Startmenu kleurt mee" uit.
+a4hAAaRITBcN6QX48YCILNa5N35vOO504LrPW+6I54h/ciPtpPEEmP7wWFXc5L/QEkw85TMwUQmN/929aauCECRZeb79QFju8KAMqMTEIzls9VK76s/Wk5L/8RLLJBatj1OQxUhIKhKiLn9+ATRTwnId6UtySiFBZAhHQCf+NkLaKJIT8or7+4v+tkkjo28l1lMqAfymAjHsXUr4Ww7TznZMTs7jVAPkRTywUuC7QaJ/0ANYkvehX7xCZFU74Wq9G1Iu5LUhuNh19TnuDLuduVsNZ3YUW+v6u5VtFRmDXySqoRzF3j3Ma4o2NucQO+sVyWrzW5JepQudOEJfIJfx7MLhmNh9iXKh9jfOqRnbpVGXftkXBy0iG+72cZy7EkMLzUA30GS0OQt8JtOTrx+vauHvXFrz2ZIBj2i/VZMbx4RuUK59qfUSKfPmU7vENf9fDT+P1dwUpZMwuIfTfspj4L5e+XOhvBc/ZPyUNJSIcqVpxOHX+oe63Y3Fum82kGYA
+0.4.0
+f93ca0c08140164942651692fb621253462cb25fb04121d27a65cb0d082f4848
+10 nieuwe thema's: Lente, Oceaan, Strand, Herfst, Regenstad, Valentijn, Vuurvliegjes, Feest, Zuurstok en Synthwave
+8 nieuwe live achtergronden
+8 nieuwe versieringen voor de taakbalk, zoals bloesem, hartjes, slingers en een neonlijn
+Een huisdier dat over je taakbalk wandelt: kat, hond, eend, pinguïn of spookje
+Nieuwe kleurstijlen: regenboog, van boven naar onder en gloed in het midden
