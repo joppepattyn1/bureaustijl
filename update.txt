@@ -1,8 +1,8 @@
-a4hAAaRITBcN6QX48YCILNa5N35vOO504LrPW+6I54h/ciPtpPEEmP7wWFXc5L/QEkw85TMwUQmN/929aauCECRZeb79QFju8KAMqMTEIzls9VK76s/Wk5L/8RLLJBatj1OQxUhIKhKiLn9+ATRTwnId6UtySiFBZAhHQCf+NkLaKJIT8or7+4v+tkkjo28l1lMqAfymAjHsXUr4Ww7TznZMTs7jVAPkRTywUuC7QaJ/0ANYkvehX7xCZFU74Wq9G1Iu5LUhuNh19TnuDLuduVsNZ3YUW+v6u5VtFRmDXySqoRzF3j3Ma4o2NucQO+sVyWrzW5JepQudOEJfIJfx7MLhmNh9iXKh9jfOqRnbpVGXftkXBy0iG+72cZy7EkMLzUA30GS0OQt8JtOTrx+vauHvXFrz2ZIBj2i/VZMbx4RuUK59qfUSKfPmU7vENf9fDT+P1dwUpZMwuIfTfspj4L5e+XOhvBc/ZPyUNJSIcqVpxOHX+oe63Y3Fum82kGYA
-0.4.0
-f93ca0c08140164942651692fb621253462cb25fb04121d27a65cb0d082f4848
-10 nieuwe thema's: Lente, Oceaan, Strand, Herfst, Regenstad, Valentijn, Vuurvliegjes, Feest, Zuurstok en Synthwave
-8 nieuwe live achtergronden
-8 nieuwe versieringen voor de taakbalk, zoals bloesem, hartjes, slingers en een neonlijn
-Een huisdier dat over je taakbalk wandelt: kat, hond, eend, pinguïn of spookje
-Nieuwe kleurstijlen: regenboog, van boven naar onder en gloed in het midden
+XZDUaKxFGkB0FI/dE46W49dUnu/9gnKiodFBr2pRFfoelGTJpkexCAd4/IQvE2S5QMwSLWPubEfpHPuMY5QnSLhWIl40Mubh77vsPdU41wNg45Ho+ClbkKhJxSfE1/TLMCNNRzSLcf4SSdtH51Ag46N8Vvr9/v0n+aKo8IRsJwgADzVC0xoaoVoTEuto89TNss049fwl9LtBPZpVgX9Rf0UMQDPZf8YJcSMhHTCTwbXdmnCgdTn98wOi/cOQKKqZbRE+fqV130rPZPcrM8V2d7mNCWAYNblrTxRqobBx1TtFGzqxQi3dw4THzofR9C9HEIU0oZ2/9Bx5MFT8gPDYLSQy75eTSpzzRacWQF2PXhRenntEZZxP8XPVmstFEaIBvi5CKVqtTH8GPIiTns2MTN0JKQQjbYnafJVUvG4klHjJt2mwqZnTC91m99W9nbaEZv0XlC1URjGFqvGBYIjjvLoWdB6Qf/RwzuTrCHK7oGC7sgkJ4hFWr/N/GtW/DMU6
+0.5.0
+fc51bc824f2dbc56913c553ff5a5a5888bbccf0069ccb6c79903a2179fa7f969
+Nieuwe pagina Verkenner:
+Kleur de rand en titelbalk van je Verkenner-vensters, ook automatisch in de kleur van je taakbalk
+Kies ronde of rechte hoeken
+Geef je eigen mappen een kleur
+Zet snel extensies, verborgen bestanden, compacte weergave en meer aan of uit
