@@ -367,7 +367,7 @@ namespace Bureaustijl.Live
                     double height = H * (0.42 + 0.14 * Math.Sin(x * 9 + s * 4 + layer));
                     double power = 0.5 + 0.5 * Math.Sin(x * 17 + s * 5) * Math.Sin(x * 4 - s * 2 + layer);
                     // Op hele beeldpunten, anders zie je naden tussen de stroken.
-                    double left = Math.Floor(x * W), next = Math.Floor((i + 1) * W / n);
+                    double left = Math.Floor(i * W / n), next = Math.Floor((i + 1) * W / n);
                     curtains[layer].Draw(dc, 0.35 + 0.65 * power, new Rect(left, bottom - height, next - left, height));
                 }
         }
