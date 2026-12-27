@@ -104,14 +104,17 @@ namespace Bureaustijl.Live
             {
                 Caption = "Bureaustijl live achtergrond",
                 Style = Native.WS_POPUP | Native.WS_CLIPCHILDREN | Native.WS_CLIPSIBLINGS,
-                ExStyle = Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE | Native.WS_EX_LAYERED,
+                ExStyle = Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE,
                 X = Screen.Bounds.Left, Y = Screen.Bounds.Top, Width = Screen.Bounds.Width, Height = Screen.Bounds.Height,
             });
             var h = host.Handle;
-            Native.SetLayeredWindowAttributes(h, 0, 255, 2);
             Native.SetWindowLongPtr(h, Native.GWL_STYLE, (IntPtr)(Native.WS_CHILD | Native.WS_CLIPCHILDREN | Native.WS_CLIPSIBLINGS));
             Native.SetParent(h, parent);
             if (Native.GetParent(h) != parent) return false;
+            // Pas na SetParent "layered" maken. Een venster dat dat al eerder was, blijft in Windows 11 26H2 onzichtbaar.
+            Native.SetWindowLongPtr(h, Native.GWL_EXSTYLE, (IntPtr)((long)Native.GetWindowLongPtr(h, Native.GWL_EXSTYLE) | Native.WS_EX_LAYERED));
+            if (((long)Native.GetWindowLongPtr(h, Native.GWL_EXSTYLE) & Native.WS_EX_LAYERED) == 0) return false;
+            Native.SetLayeredWindowAttributes(h, 0, 255, 2);
 
             source = new HwndSource(new HwndSourceParameters("Bureaustijl")
             {
