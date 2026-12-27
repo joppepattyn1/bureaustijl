@@ -61,9 +61,10 @@ namespace Bureaustijl.Services
             using (var k = Registry.CurrentUser.CreateSubKey(ConfigKey))
             {
                 void Put(string name, uint value) => k.SetValue(name, unchecked((int)value), RegistryValueKind.DWord);
-                Put("Mode", (uint)bar.Mode);
-                Put("Color", WithOpacity(bar.Color, bar.Opacity));
-                Put("Color2", WithOpacity(bar.Color2, bar.Opacity));
+                bool rainbow = bar.Mode == BarMode.Rainbow, old = NeedsRestart(bar);
+                Put("Mode", (uint)(old ? BarMode.Gradient : bar.Mode));
+                Put("Color", WithOpacity(old && rainbow ? 0xFFE5484D : bar.Color, bar.Opacity));
+                Put("Color2", WithOpacity(old && rainbow ? 0xFF8A4FD3 : bar.Color2, bar.Opacity));
                 Put("HideLine", bar.HideLine ? 1u : 0u);
                 Put("AlignRight", bar.Align == BarAlign.Right ? 1u : 0u);
                 Put("ColorStart", StartMenu.Wanted ? 1u : 0u);
@@ -144,6 +145,14 @@ namespace Bureaustijl.Services
             using (var k = Registry.CurrentUser.OpenSubKey(ModuleKey)) return k?.GetValue(name) is int v ? v : 0;
         }
 
+        /// <summary>Na een update draait in Verkenner nog de vorige module, die de nieuwste stijlen niet kent.</summary>
+        static bool NeedsRestart(BarSettings bar)
+        {
+            if (!Native.IsWindows11 || bar.Mode <= BarMode.Stripes) return false;
+            Native.GetWindowThreadProcessId(Native.FindWindow("Shell_TrayWnd", null), out uint pid);
+            return pid != 0 && LoadedIn(pid) && ReadModule("Version") < 1;
+        }
+
         static bool LoadedIn(uint pid) => ReadModule("State") == 2 && unchecked((uint)ReadModule("ExplorerPid")) == pid;
 
         /// <summary>0 = niet geladen, 1 = bezig, 2 = klaar, 3 = mislukt.</summary>
@@ -156,7 +165,7 @@ namespace Bureaustijl.Services
             if (Settings.Current.ModuleBlocked) return "Uitgeschakeld: Verkenner startte opnieuw op vlak nadat de stijl was geladen. Zet hem hieronder weer aan om het nog eens te proberen.";
             switch (ModuleState())
             {
-                case 2: return null;
+                case 2: return NeedsRestart(bar) ? "Deze nieuwe kleurstijl zie je pas helemaal nadat je de pc opnieuw hebt gestart. Tot dan krijg je een gewoon kleurverloop." : null;
                 case 3: return $"Deze Windows-versie (build {Native.Build}) laat de stijl niet toe. Foutcode 0x{ReadModule("Result"):X8}.";
                 default: return injectedInto == 0 ? "De taakbalk is niet gevonden of niet bereikbaar." : "De stijl wordt geladen…";
             }

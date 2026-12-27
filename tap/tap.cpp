@@ -41,7 +41,7 @@ static constexpr wchar_t kRegPath[] = L"Software\\Bureaustijl\\Taskbar";
 static HMODULE g_module;
 static bool g_inStartMenu;
 
-enum class Mode : DWORD { Normal = 0, Color = 1, Acrylic = 2, Gradient = 3, Stripes = 4 };
+enum class Mode : DWORD { Normal = 0, Color = 1, Acrylic = 2, Gradient = 3, Stripes = 4, Rainbow = 5, Vertical = 6, Center = 7 };
 
 struct Settings {
     Mode mode = Mode::Normal;
@@ -65,7 +65,30 @@ static winrt::Windows::UI::Color ToColor(DWORD c) {
     return {BYTE(c >> 24), BYTE(c >> 16), BYTE(c >> 8), BYTE(c)};
 }
 
-static wuxm::Brush MakeBrush(const Settings& s, float stripe = 28) {
+static DWORD Mix(DWORD color, DWORD other, double part) {
+    DWORD result = 0xFF000000;
+    for (int shift = 0; shift < 24; shift += 8)
+        result |= DWORD(((color >> shift) & 0xFF) * (1 - part) + ((other >> shift) & 0xFF) * part + 0.5) << shift;
+    return result;
+}
+
+static constexpr DWORD kRainbow[] = {0xE5484D, 0xF08A24, 0xF2C230, 0x3FAE5A, 0x2F7FE0, 0x8A4FD3};
+
+// Kleuren op gelijke afstand, van linksboven naar het opgegeven eindpunt.
+static wuxm::Brush Blend(std::vector<DWORD> const& colors, wf::Point end) {
+    wuxm::LinearGradientBrush brush;
+    brush.StartPoint({0, 0});
+    brush.EndPoint(end);
+    for (size_t i = 0; i < colors.size(); i++) {
+        wuxm::GradientStop stop;
+        stop.Color(ToColor(colors[i]));
+        stop.Offset(double(i) / (colors.size() - 1));
+        brush.GradientStops().Append(stop);
+    }
+    return brush;
+}
+
+static wuxm::Brush MakeBrush(const Settings& s, float stripe = 28, double calm = 0) {
     switch (s.mode) {
     case Mode::Color:
         return wuxm::SolidColorBrush(ToColor(s.color));
@@ -77,18 +100,16 @@ static wuxm::Brush MakeBrush(const Settings& s, float stripe = 28) {
         brush.FallbackColor(ToColor(s.color | 0xFF000000));
         return brush;
     }
-    case Mode::Gradient: {
-        wuxm::LinearGradientBrush brush;
-        brush.StartPoint({0, 0});
-        brush.EndPoint({1, 0});
-        wuxm::GradientStop a, b;
-        a.Color(ToColor(s.color));
-        a.Offset(0);
-        b.Color(ToColor(s.color2));
-        b.Offset(1);
-        brush.GradientStops().Append(a);
-        brush.GradientStops().Append(b);
-        return brush;
+    case Mode::Gradient:
+        return Blend({s.color, s.color2}, {1, 0});
+    case Mode::Vertical:
+        return Blend({s.color, s.color2}, {0, 1});
+    case Mode::Center:
+        return Blend({s.color, s.color2, s.color}, {1, 0});
+    case Mode::Rainbow: {
+        std::vector<DWORD> colors;
+        for (DWORD c : kRainbow) colors.push_back((s.color & 0xFF000000) | (Mix(c, 0, calm) & 0xFFFFFF));
+        return Blend(colors, {1, 0});
     }
     case Mode::Stripes: {
         wuxm::LinearGradientBrush brush;
@@ -111,26 +132,26 @@ static wuxm::Brush MakeBrush(const Settings& s, float stripe = 28) {
     }
 }
 
-static DWORD Mix(DWORD color, DWORD other, double part) {
-    DWORD result = 0xFF000000;
-    for (int shift = 0; shift < 24; shift += 8)
-        result |= DWORD(((color >> shift) & 0xFF) * (1 - part) + ((other >> shift) & 0xFF) * part + 0.5) << shift;
-    return result;
-}
-
 static double Brightness(DWORD c) {
     return (0.299 * ((c >> 16) & 0xFF) + 0.587 * ((c >> 8) & 0xFF) + 0.114 * (c & 0xFF)) / 255;
 }
 
-static bool HasTwoColors(const Settings& s) { return s.mode == Mode::Gradient || s.mode == Mode::Stripes; }
+static bool HasTwoColors(const Settings& s) {
+    return s.mode == Mode::Gradient || s.mode == Mode::Stripes || s.mode == Mode::Vertical || s.mode == Mode::Center;
+}
 
 // Bij donkere kleuren krijgt het startmenu witte tekst, bij lichte kleuren zwarte.
 static bool StartIsDark(const Settings& s) {
+    if (s.mode == Mode::Rainbow) return true;
     return (HasTwoColors(s) ? (Brightness(s.color) + Brightness(s.color2)) / 2 : Brightness(s.color)) < 0.55;
 }
 
 // In het startmenu staat overal tekst. Daarom zijn de kleuren daar rustiger en nooit helemaal doorzichtig.
 static wuxm::Brush MakeStartBrush(Settings s) {
+    if (s.mode == Mode::Rainbow) {
+        s.color |= 0xFF000000;
+        return MakeBrush(s, 28, 0.45);
+    }
     if (!HasTwoColors(s)) {
         s.mode = Mode::Acrylic;
         s.color = (s.color & 0xFFFFFF) | std::max<DWORD>(s.color >> 24, 0x8C) << 24;
@@ -434,7 +455,7 @@ static void SettingsThread() {
         const bool running = hidden || (app && WaitForSingleObject(app, 0) == WAIT_TIMEOUT);
         if (running) {
             const DWORD mode = ReadDword(key, L"Mode");
-            s.mode = mode <= 4 ? Mode(mode) : Mode::Normal;
+            s.mode = mode <= 7 ? Mode(mode) : Mode::Normal;
             s.color = ReadDword(key, L"Color");
             s.color2 = ReadDword(key, L"Color2");
             s.hideLine = ReadDword(key, L"HideLine") != 0;
@@ -614,7 +635,8 @@ static void ReportState(DWORD state, HRESULT hr) {
     if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Bureaustijl\\Module", 0, nullptr, 0, KEY_WRITE, nullptr, &key,
                         nullptr))
         return;
-    DWORD pid = GetCurrentProcessId(), code = DWORD(hr);
+    DWORD pid = GetCurrentProcessId(), code = DWORD(hr), version = 1;  // 1: kent ook regenboog, van boven naar onder en gloed
+    RegSetValueExW(key, L"Version", 0, REG_DWORD, reinterpret_cast<BYTE*>(&version), sizeof(version));
     RegSetValueExW(key, L"ExplorerPid", 0, REG_DWORD, reinterpret_cast<BYTE*>(&pid), sizeof(pid));
     RegSetValueExW(key, L"Result", 0, REG_DWORD, reinterpret_cast<BYTE*>(&code), sizeof(code));
     RegSetValueExW(key, L"State", 0, REG_DWORD, reinterpret_cast<BYTE*>(&state), sizeof(state));

@@ -36,11 +36,11 @@
           </StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Uiterlijk" Margin="0,0,0,10"/>
-            <WrapPanel x:Name="ModeChoices"><RadioButton Tag="Normal" Content="Standaard" Click="ModeClick"/><RadioButton Tag="Color" Content="Doorzichtig of kleur" Click="ModeClick"/><RadioButton Tag="Acrylic" Content="Matglas" Click="ModeClick"/><RadioButton x:Name="GradientChoice" Tag="Gradient" Content="Kleurverloop" Click="ModeClick"/><RadioButton x:Name="StripesChoice" Tag="Stripes" Content="Zuurstok" Click="ModeClick"/></WrapPanel>
+            <WrapPanel x:Name="ModeChoices"><RadioButton Tag="Normal" Content="Standaard" Click="ModeClick"/><RadioButton Tag="Color" Content="Doorzichtig of kleur" Click="ModeClick"/><RadioButton Tag="Acrylic" Content="Matglas" Click="ModeClick"/><RadioButton x:Name="GradientChoice" Tag="Gradient" Content="Kleurverloop" Click="ModeClick"/><RadioButton x:Name="VerticalChoice" Tag="Vertical" Content="Van boven naar onder" Click="ModeClick"/><RadioButton x:Name="CenterChoice" Tag="Center" Content="Gloed in het midden" Click="ModeClick"/><RadioButton x:Name="StripesChoice" Tag="Stripes" Content="Zuurstok" Click="ModeClick"/><RadioButton x:Name="RainbowChoice" Tag="Rainbow" Content="Regenboog" Click="ModeClick"/></WrapPanel>
             <StackPanel x:Name="ColorOptions" Margin="0,8,0,0">
               <DockPanel><TextBlock x:Name="OpacityValue" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center"/><TextBlock x:Name="OpacityLabel" Text="Dekking" Width="120" VerticalAlignment="Center"/><Slider x:Name="OpacitySlider" AutomationProperties.Name="Dekking" Maximum="100" LargeChange="10" SmallChange="1" ValueChanged="OpacityChanged"/></DockPanel>
               <TextBlock Style="{StaticResource Note}" Text="0% is helemaal doorzichtig." Margin="120,0,0,12"/>
-              <DockPanel Margin="0,0,0,8"><TextBlock x:Name="Color1Label" Text="Kleur" Width="120" VerticalAlignment="Center"/><WrapPanel x:Name="Swatches1"/></DockPanel>
+              <DockPanel x:Name="Color1Row" Margin="0,0,0,8"><TextBlock x:Name="Color1Label" Text="Kleur" Width="120" VerticalAlignment="Center"/><WrapPanel x:Name="Swatches1"/></DockPanel>
               <DockPanel x:Name="Color2Row"><TextBlock Text="Tweede kleur" Width="120" VerticalAlignment="Center"/><WrapPanel x:Name="Swatches2"/></DockPanel>
               <CheckBox x:Name="HideLineCheck" Content="Dun randje boven de taakbalk verbergen" Margin="0,12,0,0" Click="HideLineClick"/>
               <CheckBox x:Name="StartCheck" Content="Startmenu kleurt mee" Margin="0,12,0,0" Click="StartClick"/>
@@ -48,8 +48,13 @@
           </StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Versiering" Margin="0,0,0,10"/>
-            <WrapPanel x:Name="DecorChoices"><RadioButton Tag="None" Content="Geen" Click="DecorClick"/><RadioButton Tag="Christmas" Content="Kerstlampjes" Click="DecorClick"/><RadioButton Tag="Winter" Content="Sneeuw" Click="DecorClick"/><RadioButton Tag="NewYear" Content="Gouden confetti" Click="DecorClick"/><RadioButton Tag="Halloween" Content="Griezellampjes" Click="DecorClick"/></WrapPanel>
+            <WrapPanel x:Name="DecorChoices"><RadioButton Tag="None" Content="Geen" Click="DecorClick"/><RadioButton Tag="Christmas" Content="Kerstlampjes" Click="DecorClick"/><RadioButton Tag="Winter" Content="Sneeuw" Click="DecorClick"/><RadioButton Tag="NewYear" Content="Gouden confetti" Click="DecorClick"/><RadioButton Tag="Halloween" Content="Griezellampjes" Click="DecorClick"/><RadioButton Tag="Blossom" Content="Bloesem" Click="DecorClick"/><RadioButton Tag="Leaves" Content="Herfstblaadjes" Click="DecorClick"/><RadioButton Tag="Hearts" Content="Hartjes" Click="DecorClick"/><RadioButton Tag="Bubbles" Content="Belletjes" Click="DecorClick"/><RadioButton Tag="Rain" Content="Regen" Click="DecorClick"/><RadioButton Tag="Party" Content="Slingers" Click="DecorClick"/><RadioButton Tag="Twinkle" Content="Sterretjes" Click="DecorClick"/><RadioButton Tag="Neon" Content="Neonlijn" Click="DecorClick"/></WrapPanel>
             <TextBlock Style="{StaticResource Note}" Text="Je klikt er gewoon doorheen. Bij een spel of video op volledig scherm verdwijnt de versiering vanzelf."/>
+          </StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Huisdier" Margin="0,0,0,10"/>
+            <WrapPanel x:Name="PetChoices"><RadioButton Tag="None" Content="Geen" Click="PetClick"/><RadioButton Tag="Cat" Content="Kat" Click="PetClick"/><RadioButton Tag="Dog" Content="Hond" Click="PetClick"/><RadioButton Tag="Duck" Content="Eend" Click="PetClick"/><RadioButton Tag="Penguin" Content="Pinguïn" Click="PetClick"/><RadioButton Tag="Ghost" Content="Spookje" Click="PetClick"/></WrapPanel>
+            <TextBlock Style="{StaticResource Note}" Text="Wandelt over de rand van de taakbalk op je hoofdscherm en gaat af en toe zitten. Blijft bij je als je van thema wisselt."/>
           </StackPanel></Border>
         </StackPanel>
 

@@ -6,9 +6,11 @@ using System.Runtime.Serialization.Json;
 
 namespace Bureaustijl
 {
-    public enum BarMode { Normal, Color, Acrylic, Gradient, Stripes }
+    public enum BarMode { Normal, Color, Acrylic, Gradient, Stripes, Rainbow, Vertical, Center }
     public enum BarAlign { Unchanged, Left, Center, Right }
-    public enum Decor { None, Christmas, Winter, Halloween, NewYear }
+    // Nieuwe waarden achteraan: de instellingen bewaren het nummer.
+    public enum Decor { None, Christmas, Winter, Halloween, NewYear, Blossom, Leaves, Hearts, Bubbles, Rain, Party, Twinkle, Neon }
+    public enum Pet { None, Cat, Dog, Duck, Penguin, Ghost }
     public enum LiveKind { None, Scene, Video }
 
     [DataContract]
@@ -21,6 +23,7 @@ namespace Bureaustijl
         [DataMember] public bool HideLine = true;
         [DataMember] public BarAlign Align = BarAlign.Unchanged;
         [DataMember] public Decor Decor;
+        [DataMember] public Pet Pet;
         public BarSettings Clone() => (BarSettings)MemberwiseClone();
     }
 

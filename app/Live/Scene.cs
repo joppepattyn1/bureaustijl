@@ -21,6 +21,8 @@ namespace Bureaustijl.Live
         {
             ("kerstnacht", "Kerstnacht"), ("vuurwerk", "Vuurwerk"), ("noorderlicht", "Noorderlicht"),
             ("sterren", "Sterrenhemel"), ("neon", "Neonrit"), ("halloween", "Halloween"),
+            ("lente", "Lentebloesem"), ("oceaan", "Oceaan"), ("strand", "Tropisch strand"), ("herfst", "Herfstbos"),
+            ("regen", "Regenstad"), ("valentijn", "Hartjes"), ("vuurvliegjes", "Vuurvliegjes"), ("ballonnen", "Ballonnen"),
         };
 
         public static Scene Create(string id)
@@ -32,6 +34,14 @@ namespace Bureaustijl.Live
                 case "sterren": return new StarsScene();
                 case "neon": return new NeonScene();
                 case "halloween": return new HalloweenScene();
+                case "lente": return new BlossomScene();
+                case "oceaan": return new OceanScene();
+                case "strand": return new BeachScene();
+                case "herfst": return new AutumnScene();
+                case "regen": return new RainScene();
+                case "valentijn": return new HeartsScene();
+                case "vuurvliegjes": return new FirefliesScene();
+                case "ballonnen": return new BalloonScene();
                 default: return new ChristmasScene();
             }
         }
@@ -100,6 +110,20 @@ namespace Bureaustijl.Live
             {
                 double r = Next(0.4, 1.5) * U;
                 dc.DrawEllipse(Solid(((uint)Next(60, 230) << 24) | 0xF4F6FF), null, new Point(Next(0, W), Next(0, maxY)), r, r);
+            }
+        }
+
+        protected void Skyline(DrawingContext dc, uint color, double min, double max, double lit)
+        {
+            var windows = Solid(0xCCFFCF7A);
+            for (double x = 0; x < W;)
+            {
+                double w = Next(46, 110) * U, h = Next(min, max) * U;
+                dc.DrawRectangle(Solid(color), null, new Rect(x, H - h, w + 1, h));
+                for (double wx = x + 9 * U; wx < x + w - 10 * U; wx += 15 * U)
+                    for (double wy = H - h + 12 * U; wy < H - 8 * U; wy += 19 * U)
+                        if (Rnd.NextDouble() > lit) dc.DrawRectangle(windows, null, new Rect(wx, wy, 5 * U, 8 * U));
+                x += w;
             }
         }
 
@@ -250,20 +274,6 @@ namespace Bureaustijl.Live
             StarField(dc, 200, H * 0.7);
             Skyline(dc, 0xFF17152F, 90, 210, 0.45);
             Skyline(dc, 0xFF0B0A1A, 50, 150, 0.7);
-        }
-
-        void Skyline(DrawingContext dc, uint color, double min, double max, double lit)
-        {
-            var windows = Solid(0xCCFFCF7A);
-            for (double x = 0; x < W;)
-            {
-                double w = Next(46, 110) * U, h = Next(min, max) * U;
-                dc.DrawRectangle(Solid(color), null, new Rect(x, H - h, w + 1, h));
-                for (double wx = x + 9 * U; wx < x + w - 10 * U; wx += 15 * U)
-                    for (double wy = H - h + 12 * U; wy < H - 8 * U; wy += 19 * U)
-                        if (Rnd.NextDouble() > lit) dc.DrawRectangle(windows, null, new Rect(wx, wy, 5 * U, 8 * U));
-                x += w;
-            }
         }
 
         // Begint met een paar uiteenspattende pijlen, zodat het beeld meteen gevuld is.

@@ -4,12 +4,14 @@
 
 Windows-programma om je taakbalk en achtergronden aan te passen.
 
-- **Thema's:** Kerst, Oud en nieuw, Winter, Halloween, Neon en Ruimte
-- **Taakbalk:** doorzichtig, eigen kleur, matglas, kleurverloop of zuurstok, iconen links, midden of rechts, lampjes en sneeuw
+- **Thema's:** 16 stuks, van Kerst en Halloween tot Lente, Oceaan, Regenstad en Feest
+- **Taakbalk:** doorzichtig, eigen kleur, matglas, kleurverlopen, zuurstok of regenboog, iconen links, midden of rechts
+- **Versiering:** lampjes, sneeuw, bloesem, blaadjes, hartjes, belletjes, regen, slingers, sterretjes of een neonlijn
+- **Huisdier:** een kat, hond, eend, pinguïn of spookje dat over je taakbalk wandelt
 - **Achtergronden:** per scherm een andere foto, video, gif of ingebouwde live achtergrond
 - **Alles herstellen** zet je oorspronkelijke instellingen terug
 
-De plaats van de iconen, het kleurverloop en de zuurstok werken alleen op Windows 11.
+De plaats van de iconen, de kleurverlopen, zuurstok en regenboog werken alleen op Windows 11.
 
 ## Hoe het werkt
 

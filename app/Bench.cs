@@ -16,13 +16,17 @@ namespace Bureaustijl
         {
             using (var log = new StreamWriter(file))
             {
-                foreach (var (id, _) in Scene.All)
+                if (Environment.GetEnvironmentVariable("BALK") == null) foreach (var (id, _) in Scene.All)
                 {
                     var view = new SceneView(id);
                     Measure(log, id, view, Size.w, Size.h, false, () => view.Running = true, () => view.Running = false);
                 }
-                var decor = new DecorView(Decor.Christmas);
-                Measure(log, "kerstlampjes", decor, 1600, 60, true, () => decor.Running = true, () => decor.Running = false);
+                foreach (Decor kind in Enum.GetValues(typeof(Decor)))
+                {
+                    if (kind == Decor.None) continue;
+                    var decor = new DecorView(kind);
+                    Measure(log, "balk " + kind, decor, 1600, 60, true, () => decor.Running = true, () => decor.Running = false);
+                }
             }
         }
 

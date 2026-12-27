@@ -20,7 +20,7 @@ namespace Bureaustijl
 {
     public partial class MainWindow : Window
     {
-        static readonly uint[] Palette = { 0xFF000000, 0xFFFFFFFF, 0xFF14533B, 0xFFB3202A, 0xFF0C2A3A, 0xFF1D4ED8, 0xFF6D28D9, 0xFFE0407F, 0xFFD97706 };
+        static readonly uint[] Palette = { 0xFF000000, 0xFFFFFFFF, 0xFF14533B, 0xFFB3202A, 0xFF0C2A3A, 0xFF1D4ED8, 0xFF6D28D9, 0xFFE0407F, 0xFFF9A8C4, 0xFFD97706, 0xFFF2C230, 0xFF1C8DBB };
         static readonly Dictionary<string, BitmapSource> Thumbs = new Dictionary<string, BitmapSource>();
         readonly DispatcherTimer applyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         List<Screen> screens = new List<Screen>();
@@ -43,8 +43,8 @@ namespace Bureaustijl
             };
             if (!Native.IsWindows11)
             {
-                AlignChoices.IsEnabled = GradientChoice.IsEnabled = StripesChoice.IsEnabled = false;
-                AlignNote.Text = "De plaats van de iconen, het kleurverloop en de zuurstok werken alleen op Windows 11.";
+                AlignChoices.IsEnabled = GradientChoice.IsEnabled = StripesChoice.IsEnabled = VerticalChoice.IsEnabled = CenterChoice.IsEnabled = RainbowChoice.IsEnabled = false;
+                AlignNote.Text = "De plaats van de iconen, de kleurverlopen, zuurstok en regenboog werken alleen op Windows 11.";
             }
             BuildThemes();
             BuildScenes();
@@ -103,8 +103,10 @@ namespace Bureaustijl
             Check(AlignChoices, align.ToString());
             Check(ModeChoices, Bar.Mode.ToString());
             Check(DecorChoices, Bar.Decor.ToString());
+            Check(PetChoices, Bar.Pet.ToString());
             Check(FitChoices, StaticWallpaper.Position.ToString());
-            bool two = Bar.Mode == BarMode.Gradient || Bar.Mode == BarMode.Stripes;
+            bool two = Bar.Mode == BarMode.Gradient || Bar.Mode == BarMode.Stripes || Bar.Mode == BarMode.Vertical || Bar.Mode == BarMode.Center;
+            Color1Row.Visibility = Show(Bar.Mode != BarMode.Rainbow);
             ColorOptions.Visibility = Show(Bar.Mode != BarMode.Normal);
             Color2Row.Visibility = Show(two);
             Color1Label.Text = two ? "Eerste kleur" : "Kleur";
@@ -173,6 +175,7 @@ namespace Bureaustijl
 
         void AlignClick(object s, RoutedEventArgs e) { Bar.Align = TagOf<BarAlign>(s); Changed(); }
         void DecorClick(object s, RoutedEventArgs e) { Bar.Decor = TagOf<Decor>(s); Changed(); }
+        void PetClick(object s, RoutedEventArgs e) { Bar.Pet = TagOf<Pet>(s); Changed(); }
         void HideLineClick(object s, RoutedEventArgs e) { Bar.HideLine = HideLineCheck.IsChecked == true; Changed(); }
         void StartClick(object s, RoutedEventArgs e) { S.PlainStart = StartCheck.IsChecked != true; S.StartBlocked = false; Changed(); }
         void OpacityChanged(object s, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; Bar.Opacity = (int)Math.Round(e.NewValue); Changed(); }
@@ -181,7 +184,7 @@ namespace Bureaustijl
         {
             Bar.Mode = TagOf<BarMode>(s);
             // Een onzichtbaar verloop lijkt kapot; begin dan met een zichtbare dekking.
-            if ((Bar.Mode == BarMode.Gradient || Bar.Mode == BarMode.Stripes) && Bar.Opacity < 20) Bar.Opacity = 80;
+            if (Bar.Mode >= BarMode.Gradient && Bar.Opacity < 20) Bar.Opacity = 80;
             Changed();
         }
 
@@ -215,6 +218,15 @@ namespace Bureaustijl
             PreviewHost.Children.Add(bar);
         }
 
+        static readonly uint[] Rainbow = { 0xFFE5484D, 0xFFF08A24, 0xFFF2C230, 0xFF3FAE5A, 0xFF2F7FE0, 0xFF8A4FD3 }; // ook in tap.cpp
+
+        static Brush Blend(params Color[] colors)
+        {
+            var b = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+            for (int i = 0; i < colors.Length; i++) b.GradientStops.Add(new GradientStop(colors[i], i / (colors.Length - 1.0)));
+            return b;
+        }
+
         /// <summary>Nagetekende taakbalk voor de voorbeelden.</summary>
         static Grid MiniBar(BarSettings bar, BarAlign align, double scale)
         {
@@ -225,6 +237,9 @@ namespace Bureaustijl
                 case BarMode.Normal: back = new SolidColorBrush(Color.FromArgb(0xE8, 0x1F, 0x24, 0x2B)); break;
                 case BarMode.Acrylic: back = new SolidColorBrush(With(bar.Color, 60)); break;
                 case BarMode.Gradient: back = new LinearGradientBrush(With(bar.Color), With(bar.Color2), 0); break;
+                case BarMode.Vertical: back = new LinearGradientBrush(With(bar.Color), With(bar.Color2), 90); break;
+                case BarMode.Center: back = Blend(With(bar.Color), With(bar.Color2), With(bar.Color)); break;
+                case BarMode.Rainbow: back = Blend(Rainbow.Select(c => With(c)).ToArray()); break;
                 case BarMode.Stripes:
                     back = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, SpreadMethod = GradientSpreadMethod.Repeat, StartPoint = new Point(0, 0), EndPoint = new Point(28, 28),
                         GradientStops = { new GradientStop(With(bar.Color), 0), new GradientStop(With(bar.Color), 0.5), new GradientStop(With(bar.Color2), 0.5), new GradientStop(With(bar.Color2), 1) } };
@@ -252,6 +267,17 @@ namespace Bureaustijl
                         var p = start.TransformToAncestor(root).Transform(new Point());
                         decor.Hat = new Rect(p.X - 14, 12, 48, 48);
                     };
+            }
+            if (bar.Pet != Pet.None && scale == 1)
+            {
+                var walk = new PetWalk(bar.Pet) { X = 120 };
+                var place = new TranslateTransform(walk.X, 13 - PetView.PetHeight);
+                var pet = new PetView(bar.Pet, walk) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, RenderTransform = place };
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(walk.Interval) };
+                timer.Tick += (s, e) => { walk.Step(timer.Interval.TotalSeconds, root.ActualWidth); place.X = walk.X; timer.Interval = TimeSpan.FromSeconds(walk.Interval); pet.InvalidateVisual(); };
+                pet.IsVisibleChanged += (s, e) => timer.IsEnabled = pet.IsVisible;
+                pet.Unloaded += (s, e) => timer.Stop();
+                root.Children.Add(pet);
             }
             if (scale != 1) root.LayoutTransform = new ScaleTransform(scale, scale);
             return root;
