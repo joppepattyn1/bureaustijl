@@ -1,11 +1,11 @@
 <Window x:Class="Bureaustijl.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Bureaustijl" Width="1080" Height="760" MinWidth="860" MinHeight="560" WindowStartupLocation="CenterScreen" Icon="Bureaustijl.ico"
-        Background="{StaticResource Bg}" FontFamily="{StaticResource Ui}" FontSize="14" UseLayoutRounding="True">
+        Background="{StaticResource Bg}" Foreground="{StaticResource Ink}" FontFamily="{StaticResource Ui}" FontSize="14" UseLayoutRounding="True">
   <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <DockPanel Margin="16,24,8,20">
       <TextBlock DockPanel.Dock="Top" Text="Bureaustijl" FontFamily="{StaticResource Display}" FontSize="21" FontWeight="SemiBold" Margin="14,0,0,24"/>
-      <TextBlock x:Name="VersionText" DockPanel.Dock="Bottom" Style="{StaticResource Note}" Margin="14,0,0,0"/>
+      <StackPanel DockPanel.Dock="Bottom" Margin="14,0,8,0"><TextBlock x:Name="VersionText" Style="{StaticResource Note}" Margin="0,0,0,8"/><Button Content="Zoeken naar updates" FontSize="13" Padding="12,6" HorizontalAlignment="Left" Click="UpdateClick"/></StackPanel>
       <StackPanel>
         <RadioButton x:Name="NavThemes" Style="{StaticResource Nav}" Tag="&#xE790;" Content="Thema's" GroupName="nav" IsChecked="True" Checked="Navigate"/>
         <RadioButton x:Name="NavBar" Style="{StaticResource Nav}" Tag="&#xE90E;" Content="Taakbalk" GroupName="nav" Checked="Navigate"/>
@@ -68,7 +68,10 @@
             <TextBlock Style="{StaticResource H2}" Text="Zo past een foto op je scherm" Margin="0,0,0,10"/>
             <WrapPanel x:Name="FitChoices"><RadioButton Tag="4" Content="Vullen" Click="FitClick"/><RadioButton Tag="3" Content="Passend" Click="FitClick"/><RadioButton Tag="2" Content="Uitrekken" Click="FitClick"/><RadioButton Tag="0" Content="Midden" Click="FitClick"/><RadioButton Tag="1" Content="Tegels" Click="FitClick"/></WrapPanel>
             <TextBlock Style="{StaticResource Note}" Text="Windows gebruikt deze keuze voor alle schermen samen."/>
-            <CheckBox x:Name="PauseCheck" Margin="0,16,0,0" Click="PauseClick" Content="Live achtergrond pauzeren achter een gemaximaliseerd venster of spel"/>
+            <CheckBox x:Name="PauseCheck" Margin="0,16,0,0" Click="PauseClick" Content="Pauzeren als je het bureaublad niet ziet of een spel speelt"/>
+            <TextBlock Style="{StaticResource H2}" Text="Beweging" Margin="0,18,0,10"/>
+            <WrapPanel x:Name="FpsChoices"><RadioButton Tag="12" Content="Zuinig" Click="FpsClick"/><RadioButton Tag="24" Content="Normaal" Click="FpsClick"/><RadioButton Tag="30" Content="Vloeiend" Click="FpsClick"/></WrapPanel>
+            <TextBlock Style="{StaticResource Note}" Text="Geldt voor de ingebouwde achtergronden. Zuinig tekent half zo vaak als Normaal. Op batterij schakelt een laptop vanzelf naar Zuinig."/>
           </StackPanel></Border>
         </StackPanel>
 

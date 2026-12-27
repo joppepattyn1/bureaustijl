@@ -58,6 +58,7 @@ namespace Bureaustijl
         [DllImport("shell32")] public static extern IntPtr SHAppBarMessage(uint msg, ref APPBARDATA data);
         [DllImport("dwmapi")] public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, int size);
         [DllImport("dwmapi")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+        [DllImport("kernel32")] public static extern bool SetProcessInformation(IntPtr process, int kind, ref PowerThrottling info, int size);
         [DllImport("ntdll")] public static extern int RtlGetVersion(ref OSVERSIONINFO info);
 
         public static string ClassOf(IntPtr hwnd)
@@ -87,41 +88,63 @@ namespace Bureaustijl
             return list;
         }
 
-        /// <summary>Staat er een schermvullend of gemaximaliseerd venster op dit scherm?</summary>
-        public static bool IsCovered(IntPtr monitor, RECT bounds, bool onlyFullScreen)
+        /// <summary>Staat er op dit scherm een venster op volledig scherm vooraan?</summary>
+        public static bool IsFullScreen(IntPtr monitor, RECT bounds) => Covers(GetForegroundWindow(), monitor, bounds);
+
+        /// <summary>Draait er op een van de schermen een spel of video op volledig scherm?</summary>
+        public static bool AnyFullScreen()
         {
-            if (onlyFullScreen)
-            {
-                var front = GetForegroundWindow();
-                return Covers(front, monitor, bounds, true);
-            }
-            bool covered = false;
-            EnumWindows((hwnd, _) =>
-            {
-                if (!Covers(hwnd, monitor, bounds, false)) return true;
-                covered = true;
-                return false;
-            }, IntPtr.Zero);
-            return covered;
+            var front = GetForegroundWindow();
+            if (front == IntPtr.Zero) return false;
+            var monitor = MonitorFromWindow(front, 2);
+            var info = new MONITORINFOEX { Size = Marshal.SizeOf(typeof(MONITORINFOEX)) };
+            return GetMonitorInfo(monitor, ref info) && Covers(front, monitor, info.Monitor);
         }
 
-        static bool Covers(IntPtr hwnd, IntPtr monitor, RECT bounds, bool onlyFullScreen)
+        /// <summary>Is er van het bureaublad op dit scherm (bijna) niets meer te zien? Ook met meerdere vensters naast elkaar.</summary>
+        public static bool IsHidden(RECT area)
+        {
+            const int Columns = 16, Rows = 9;
+            var seen = new bool[Columns * Rows];
+            int left = seen.Length;
+            EnumWindows((hwnd, _) =>
+            {
+                if (!IsSolid(hwnd)) return true;
+                GetWindowRect(hwnd, out var r);
+                for (int i = 0; i < seen.Length; i++)
+                {
+                    if (seen[i]) continue;
+                    int x = area.Left + (int)((i % Columns + 0.5) * area.Width / Columns), y = area.Top + (int)((i / Columns + 0.5) * area.Height / Rows);
+                    if (x < r.Left || x >= r.Right || y < r.Top || y >= r.Bottom) continue;
+                    seen[i] = true;
+                    left--;
+                }
+                return left > 0;
+            }, IntPtr.Zero);
+            return left == 0;
+        }
+
+        static bool Covers(IntPtr hwnd, IntPtr monitor, RECT bounds)
+        {
+            if (MonitorFromWindow(hwnd, 0) != monitor || !IsSolid(hwnd)) return false;
+            GetWindowRect(hwnd, out var r);
+            // Een gemaximaliseerd venster steekt met zijn rand buiten het scherm; volledig scherm past precies.
+            return r.Left <= bounds.Left && r.Top <= bounds.Top && r.Right >= bounds.Right && r.Bottom >= bounds.Bottom && (!IsZoomed(hwnd) || r.Equals(bounds));
+        }
+
+        /// <summary>Gewoon, zichtbaar programmavenster dat het bureaublad erachter afdekt.</summary>
+        static bool IsSolid(IntPtr hwnd)
         {
             if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
-            if (MonitorFromWindow(hwnd, 0) != monitor) return false;
             int ex = (int)(long)GetWindowLongPtr(hwnd, GWL_EXSTYLE);
             if ((ex & (WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW)) != 0) return false;
             if (DwmGetWindowAttribute(hwnd, 14, out int cloaked, 4) == 0 && cloaked != 0) return false;
             var cls = ClassOf(hwnd);
-            if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd" || cls == "Windows.UI.Core.CoreWindow" || cls == "XamlExplorerHostIslandWindow") return false;
-            GetWindowRect(hwnd, out var r);
-            bool full = r.Left <= bounds.Left && r.Top <= bounds.Top && r.Right >= bounds.Right && r.Bottom >= bounds.Bottom;
-            if (!onlyFullScreen) return full || IsZoomed(hwnd);
-            // Een gemaximaliseerd venster steekt met zijn rand buiten het scherm; volledig scherm past precies.
-            return full && (!IsZoomed(hwnd) || r.Equals(bounds));
+            return !(cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd" || cls == "Windows.UI.Core.CoreWindow" || cls == "XamlExplorerHostIslandWindow");
         }
     }
 
+    [StructLayout(LayoutKind.Sequential)] public struct PowerThrottling { public int Version, Mask, State; }
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]

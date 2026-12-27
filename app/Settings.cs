@@ -61,6 +61,7 @@ namespace Bureaustijl
         [DataMember] public Look BeforeTheme;
         [DataMember] public string Theme;
         [DataMember] public bool PauseWhenCovered = true;
+        [DataMember] public int Fps = 24;
         [DataMember] public bool ModuleBlocked;
         [DataMember] public Original Original = new Original();
 
@@ -88,6 +89,7 @@ namespace Bureaustijl
             s.Look.Bar = s.Look.Bar ?? new BarSettings();
             s.Look.Live = s.Look.Live ?? new Dictionary<string, LiveSettings>();
             s.Original = s.Original ?? new Original();
+            if (s.Fps < 5) s.Fps = 24; // instellingen van versie 0.1.0
         }
 
         public static void Save()

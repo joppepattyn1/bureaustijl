@@ -1,0 +1,14 @@
+<Window x:Class="Bureaustijl.UpdateWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Update voor Bureaustijl" Width="460" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterScreen" Icon="Bureaustijl.ico"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Ink}" FontFamily="{StaticResource Ui}" FontSize="14" UseLayoutRounding="True">
+  <StackPanel Margin="28,24">
+    <TextBlock x:Name="Heading" FontFamily="{StaticResource Display}" FontSize="22" FontWeight="SemiBold"/>
+    <TextBlock x:Name="CurrentText" Style="{StaticResource Note}" Margin="0,4,0,16"/>
+    <Border Style="{StaticResource Card}" Margin="0"><ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel><TextBlock Style="{StaticResource H2}" Text="Wat is er nieuw?" Margin="0,0,0,6"/><TextBlock x:Name="NotesText" LineHeight="21"/></StackPanel></ScrollViewer></Border>
+    <TextBlock x:Name="StatusLine" Margin="0,14,0,0" Visibility="Collapsed"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+      <Button x:Name="LaterButton" Content="Later" IsCancel="True" Click="LaterClick" Margin="0,0,10,0"/>
+      <Button x:Name="NowButton" Content="Nu updaten" IsDefault="True" Style="{StaticResource Primary}" Click="NowClick"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -13,9 +13,12 @@ namespace Bureaustijl.Live
     static class TaskbarDecor
     {
         static readonly Dictionary<IntPtr, DecorWindow> Windows = new Dictionary<IntPtr, DecorWindow>();
-        static readonly DispatcherTimer Timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        static readonly DispatcherTimer Timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         static Decor current;
         static bool searching;
+        static DateTime lastSearch;
+        static bool lastFound;
+        static string lastPlace;
 
         static TaskbarDecor() { Timer.Tick += (s, e) => Follow(); }
 
@@ -33,6 +36,7 @@ namespace Bureaustijl.Live
         {
             foreach (var w in Windows.Values) w.Close();
             Windows.Clear();
+            lastPlace = null;
             current = Decor.None;
         }
 
@@ -46,7 +50,14 @@ namespace Bureaustijl.Live
                 if (!Windows.TryGetValue(bar, out var w)) { Windows[bar] = w = new DecorWindow(current); }
                 w.Place(bar);
             }
-            if (current == Decor.Christmas && !searching) FindStartButtons(bars);
+            if (current != Decor.Christmas || searching) return;
+            // Het zoeken belast Verkenner, dus alleen als de taakbalk veranderd is en verder af en toe.
+            var place = string.Join("|", bars.ConvertAll(b => { Native.GetWindowRect(b, out var r); return b + ":" + r.Left + "," + r.Top + "," + r.Right; }))
+                + Services.RegistryTweaks.Get(Services.RegistryTweaks.Advanced, "TaskbarAl", 1) + Settings.Current.Look.Bar.Align;
+            var wait = TimeSpan.FromSeconds(place != lastPlace ? 0 : lastFound ? 20 : 5);
+            if (DateTime.UtcNow - lastSearch < wait) return;
+            lastPlace = place;
+            FindStartButtons(bars);
         }
 
         // De plaats van de startknop vragen we op via de toegankelijkheidsinterface; dat kan even duren, dus buiten de UI-thread.
@@ -55,6 +66,8 @@ namespace Bureaustijl.Live
             searching = true;
             try
             {
+                await Task.Delay(700); // de iconen schuiven eerst nog op hun plaats
+                lastFound = true;
                 foreach (var bar in bars)
                 {
                     var rect = await Task.Run(() =>
@@ -67,11 +80,11 @@ namespace Bureaustijl.Live
                         catch (Exception) { return Rect.Empty; }
                     });
                     if (Windows.TryGetValue(bar, out var w)) w.StartButton = rect;
+                    if (rect.IsEmpty) lastFound = false;
                 }
-                await Task.Delay(2500);
             }
             catch (Exception x) { App.Log(x); await Task.Delay(60000); } // zonder startknop gewoon geen kerstmuts
-            finally { searching = false; }
+            finally { searching = false; lastSearch = DateTime.UtcNow; }
         }
     }
 
@@ -106,7 +119,7 @@ namespace Bureaustijl.Live
             Native.GetMonitorInfo(monitor, ref info);
             // Verborgen taakbalk (automatisch verbergen) of een spel of video op volledig scherm: niets tonen.
             bool hidden = !Native.IsWindowVisible(bar) || r.Top >= info.Monitor.Bottom - 6 || r.Bottom <= info.Monitor.Top + 6 || r.Width < r.Height
-                          || Native.IsCovered(monitor, info.Monitor, true);
+                          || Native.IsFullScreen(monitor, info.Monitor);
             if (hidden) { if (IsVisible) Hide(); view.Running = false; return; }
             if (!IsVisible) Show();
             double scale = VisualTreeHelper.GetDpi(this).DpiScaleY;
@@ -114,7 +127,7 @@ namespace Bureaustijl.Live
             view.Hat = StartButton.IsEmpty || StartButton.Width <= 0 ? Rect.Empty
                 : new Rect((StartButton.X - r.Left) / scale, (StartButton.Y - r.Top) / scale + Above, StartButton.Width / scale, StartButton.Height / scale);
             Native.SetWindowPos(handle, Native.HWND_TOPMOST, r.Left, r.Top - above, r.Width, r.Height + above, Native.SWP_NOACTIVATE | Native.SWP_NOOWNERZORDER);
-            view.Running = true;
+            view.Running = !LiveWallpaper.Locked && !Native.AnyFullScreen();
         }
     }
 
@@ -125,7 +138,7 @@ namespace Bureaustijl.Live
         struct Flake { public double X, Y, R, Speed, Phase; }
         readonly Decor decor;
         readonly DrawingVisual moving = new DrawingVisual(), still = new DrawingVisual();
-        readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(50) };
+        readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(100) };
         readonly Random rnd = new Random(3);
         readonly List<Flake> flakes = new List<Flake>();
         Size size; double t; Rect hat = Rect.Empty;
@@ -138,7 +151,7 @@ namespace Bureaustijl.Live
         {
             this.decor = decor;
             AddVisualChild(still); AddVisualChild(moving);
-            timer.Tick += (s, e) => { t += 0.05; Animate(0.05); };
+            timer.Tick += (s, e) => { t += 0.1; Animate(0.1); };
             Unloaded += (s, e) => Running = false;
             ClipToBounds = true;
         }
@@ -163,7 +176,15 @@ namespace Bureaustijl.Live
         }
 
         static Brush Solid(uint c) { var b = new SolidColorBrush(Color.FromArgb((byte)(c >> 24), (byte)(c >> 16), (byte)(c >> 8), (byte)c)); b.Freeze(); return b; }
-        static readonly Brush Snow = Solid(0xFFF6FAFF), SnowShade = Solid(0xFFC9D8EC), FlakeBrush = Solid(0xCCFFFFFF);
+        static readonly Dictionary<uint, Sprite> Lamps = new Dictionary<uint, Sprite>();
+        static readonly Sprite FlakeSprite = Sprite.Dot(0xCCFFFFFF);
+        static readonly Brush[] GoldBrushes = Array.ConvertAll(Gold, Solid);
+        static Sprite Lamp(uint c)
+        {
+            if (!Lamps.TryGetValue(c, out var lamp)) Lamps[c] = lamp = Sprite.Glow(c & 0xFFFFFF | 0x90000000, c, 0.4);
+            return lamp;
+        }
+        static readonly Brush Snow = Solid(0xFFF6FAFF), SnowShade = Solid(0xFFC9D8EC);
 
         // Kabel tussen twee ophangpunten: hangt een beetje door.
         static double Sag(double x) { double f = x % 120 / 120 * 2 - 1; return Edge + 1 + 5 * (1 - f * f); }
@@ -236,9 +257,8 @@ namespace Bureaustijl.Live
                     if (f.Y > size.Height + 3) { f.Y = Edge; f.X = rnd.NextDouble() * size.Width; }
                     flakes[i] = f;
                     if (f.Y < Edge) continue;
-                    var brush = decor == Decor.NewYear ? Solid(Gold[i % Gold.Length]) : FlakeBrush;
-                    if (decor == Decor.NewYear) dc.DrawRectangle(brush, null, new Rect(f.X, f.Y, f.R * 2, f.R * (0.6 + Math.Abs(Math.Sin(t * 4 + f.Phase)) * 1.6)));
-                    else dc.DrawEllipse(brush, null, new Point(f.X, f.Y), f.R, f.R);
+                    if (decor == Decor.NewYear) dc.DrawRectangle(GoldBrushes[i % Gold.Length], null, new Rect(f.X, f.Y, f.R * 2, f.R * (0.6 + Math.Abs(Math.Sin(t * 4 + f.Phase)) * 1.6)));
+                    else FlakeSprite.Draw(dc, 1, f.X, f.Y, f.R, f.R);
                 }
                 var colors = decor == Decor.Christmas ? Bulbs : decor == Decor.Halloween ? Spooky : decor == Decor.NewYear ? Gold : null;
                 if (colors == null) return;
@@ -247,9 +267,7 @@ namespace Bureaustijl.Live
                 {
                     uint c = colors[n % colors.Length];
                     double on = 0.5 + 0.5 * Math.Sin(t * 2.4 + n * 1.7), y = Sag(x) + 4;
-                    dc.DrawEllipse(Solid((uint)(25 + on * 75) << 24 | c & 0xFFFFFF), null, new Point(x, y), 7, 7);
-                    dc.DrawEllipse(Solid((uint)(130 + on * 125) << 24 | c & 0xFFFFFF), null, new Point(x, y), 2.7, 3.5);
-                    dc.DrawEllipse(Solid(0xBBFFFFFF), null, new Point(x - 0.8, y - 1.1), 0.8, 1);
+                    Lamp(c).Draw(dc, 0.45 + on * 0.55, x, y, 7, 8);
                 }
             }
         }

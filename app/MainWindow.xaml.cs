@@ -39,10 +39,7 @@ namespace Bureaustijl
             Closed += (s, e) => { Taskbar.StatusChanged -= ShowStatus; if (applyTimer.IsEnabled) { applyTimer.Stop(); Settings.Save(); App.ApplyAll(); } };
             SourceInitialized += (s, e) =>
             {
-                var handle = new WindowInteropHelper(this).Handle;
-                int on = 1, color = 0x001C2010; // titelbalk donker en in de kleur van het venster (BGR)
-                Native.DwmSetWindowAttribute(handle, 20, ref on, 4);
-                Native.DwmSetWindowAttribute(handle, 35, ref color, 4);
+                DarkTitleBar(this);
             };
             if (!Native.IsWindows11)
             {
@@ -57,6 +54,26 @@ namespace Bureaustijl
         }
 
         // ---------- algemeen ----------
+
+        internal static void DarkTitleBar(Window window)
+        {
+            var handle = new WindowInteropHelper(window).Handle;
+            int on = 1, color = 0x001C2010; // in de kleur van het venster (BGR)
+            Native.DwmSetWindowAttribute(handle, 20, ref on, 4);
+            Native.DwmSetWindowAttribute(handle, 35, ref color, 4);
+        }
+
+        /// <summary>De voorbeeldplaatjes zijn alleen nodig zolang het venster open is.</summary>
+        internal static void FreeMemory()
+        {
+            Thumbs.Clear();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+
+        void UpdateClick(object s, RoutedEventArgs e) => ((App)Application.Current).CheckForUpdate(true);
+        void FpsClick(object s, RoutedEventArgs e) { S.Fps = int.Parse((string)((FrameworkElement)s).Tag); Changed(); }
 
         void Navigate(object sender, RoutedEventArgs e)
         {
@@ -97,6 +114,7 @@ namespace Bureaustijl
             HideLineCheck.Visibility = Show(Native.IsWindows11);
             BuildSwatches(Swatches1, Bar.Color, c => Bar.Color = c);
             BuildSwatches(Swatches2, Bar.Color2, c => Bar.Color2 = c);
+            Check(FpsChoices, S.Fps.ToString());
             PauseCheck.IsChecked = S.PauseWhenCovered;
             AutoStartCheck.IsChecked = RegistryTweaks.AutoStart;
             BuildPreview(align);
@@ -116,7 +134,7 @@ namespace Bureaustijl
 
         static BitmapSource Thumb(string scene)
         {
-            if (!Thumbs.TryGetValue(scene, out var image)) Thumbs[scene] = image = SceneView.Thumbnail(scene, 960, 540);
+            if (!Thumbs.TryGetValue(scene, out var image)) Thumbs[scene] = image = SceneView.Thumbnail(scene, 720, 405);
             return image;
         }
 

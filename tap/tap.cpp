@@ -187,6 +187,7 @@ struct IconRow : std::enable_shared_from_this<IconRow> {
     winrt::Windows::UI::Core::CoreDispatcher dispatcher{nullptr};
     InstanceHandle handle = 0;
     double shift = 0;
+    winrt::weak_ref<wux::FrameworkElement> trayCache;  // zoeken bij elke lay-outronde zou Verkenner onnodig belasten
 
     static void SetShift(wux::UIElement const& element, double x) {
         if (x == 0) {
@@ -232,7 +233,9 @@ struct IconRow : std::enable_shared_from_this<IconRow> {
             if (wanted && horizontal && right > 0) {
                 const double rowLeft = row.ActualOffset().x;
                 double limit = width - rowLeft;
-                if (auto tray = FindDescendant(frame, L"SystemTray.SystemTrayFrame", 8)) {
+                auto tray = trayCache.get();
+                if (!tray && (tray = FindDescendant(frame, L"SystemTray.SystemTrayFrame", 8))) trayCache = tray;
+                if (tray) {
                     const auto origin = tray.TransformToVisual(frame).TransformPoint({0, 0});
                     if (origin.X > width / 2) limit = origin.X - rowLeft;
                     else limit -= tray.ActualWidth();

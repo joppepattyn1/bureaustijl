@@ -18,7 +18,21 @@ namespace Bureaustijl.Live
         static readonly DispatcherTimer Timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         public static string LastError { get; private set; }
 
-        static LiveWallpaper() { Timer.Tick += (s, e) => Watch(); }
+        static bool locked;
+        static int tick;
+        public static bool ShowsVideo => Settings.Current.Look.Live.Values.Any(l => l.Kind == LiveKind.Video);
+
+        static LiveWallpaper()
+        {
+            Timer.Tick += (s, e) => Watch();
+            Microsoft.Win32.SystemEvents.SessionSwitch += (s, e) =>
+            {
+                if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock) locked = true;
+                else if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) locked = false;
+            };
+        }
+
+        public static bool Locked => locked;
 
         public static void Apply(bool rebuild = false)
         {
@@ -51,10 +65,13 @@ namespace Bureaustijl.Live
         static void Watch()
         {
             if (Windows.Values.Any(w => !w.IsAlive)) { Apply(true); return; }
+            if (tick++ % 30 == 0) Pace.OnBattery = Forms.SystemInformation.PowerStatus.PowerLineStatus == Forms.PowerLineStatus.Offline;
+            // Bij een spel op volledig scherm staat alles stil, ook op je andere schermen.
+            bool rest = locked || Settings.Current.PauseWhenCovered && Native.AnyFullScreen();
             foreach (var w in Windows.Values)
             {
-                w.KeepInPlace();
-                w.Playing = !Settings.Current.PauseWhenCovered || !Native.IsCovered(w.Screen.Handle, w.Screen.Bounds, false);
+                if (tick % 5 == 0) w.KeepInPlace();
+                w.Playing = !rest && !(Settings.Current.PauseWhenCovered && Native.IsHidden(w.Screen.Work));
             }
         }
     }
