@@ -111,7 +111,8 @@ namespace Bureaustijl
             OpacitySlider.Value = Bar.Opacity;
             OpacityValue.Text = Bar.Opacity + "%";
             HideLineCheck.IsChecked = Bar.HideLine;
-            HideLineCheck.Visibility = Show(Native.IsWindows11);
+            HideLineCheck.Visibility = StartCheck.Visibility = Show(Native.IsWindows11);
+            StartCheck.IsChecked = !S.PlainStart && !S.StartBlocked;
             BuildSwatches(Swatches1, Bar.Color, c => Bar.Color = c);
             BuildSwatches(Swatches2, Bar.Color2, c => Bar.Color2 = c);
             Check(FpsChoices, S.Fps.ToString());
@@ -173,6 +174,7 @@ namespace Bureaustijl
         void AlignClick(object s, RoutedEventArgs e) { Bar.Align = TagOf<BarAlign>(s); Changed(); }
         void DecorClick(object s, RoutedEventArgs e) { Bar.Decor = TagOf<Decor>(s); Changed(); }
         void HideLineClick(object s, RoutedEventArgs e) { Bar.HideLine = HideLineCheck.IsChecked == true; Changed(); }
+        void StartClick(object s, RoutedEventArgs e) { S.PlainStart = StartCheck.IsChecked != true; S.StartBlocked = false; Changed(); }
         void OpacityChanged(object s, RoutedPropertyChangedEventArgs<double> e) { if (loading) return; Bar.Opacity = (int)Math.Round(e.NewValue); Changed(); }
 
         void ModeClick(object s, RoutedEventArgs e)
@@ -266,7 +268,7 @@ namespace Bureaustijl
 
         void ShowStatus()
         {
-            var text = Taskbar.Status();
+            var text = Taskbar.Status() ?? StartMenu.Status();
             StatusCard.Visibility = Show(text != null);
             StatusText.Text = text ?? "";
             RetryButton.Visibility = Show(S.ModuleBlocked);

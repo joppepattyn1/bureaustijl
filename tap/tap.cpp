@@ -1,5 +1,5 @@
 // Bureaustijl taakbalkmodule.
-// Draait binnen explorer.exe en past via de officiele XAML-diagnose-interface de
+// Draait binnen explorer.exe en StartMenuExperienceHost.exe (het startmenu) en past via de officiele XAML-diagnose-interface de
 // achtergrond en de uitlijning van de Windows 11-taakbalk aan.
 // De instellingen komen uit HKCU\Software\Bureaustijl\Taskbar. Zodra het programma
 // Bureaustijl stopt, zet deze module de taakbalk terug zoals hij was.
@@ -23,11 +23,13 @@
 #include <winrt/Windows.UI.h>
 #include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.Xaml.h>
+#include <winrt/Windows.UI.Xaml.Controls.h>
 #include <winrt/Windows.UI.Xaml.Media.h>
 #include <winrt/Windows.UI.Xaml.Shapes.h>
 
 namespace wf = winrt::Windows::Foundation;
 namespace wux = winrt::Windows::UI::Xaml;
+namespace wuxc = winrt::Windows::UI::Xaml::Controls;
 namespace wuxm = winrt::Windows::UI::Xaml::Media;
 namespace wuxs = winrt::Windows::UI::Xaml::Shapes;
 
@@ -37,6 +39,7 @@ static constexpr CLSID CLSID_BureaustijlTap =
 
 static constexpr wchar_t kRegPath[] = L"Software\\Bureaustijl\\Taskbar";
 static HMODULE g_module;
+static bool g_inStartMenu;
 
 enum class Mode : DWORD { Normal = 0, Color = 1, Acrylic = 2, Gradient = 3, Stripes = 4 };
 
@@ -46,6 +49,8 @@ struct Settings {
     DWORD color2 = 0;  // AARRGGBB
     bool hideLine = false;
     bool alignRight = false;
+    bool colorStart = false;
+    bool operator==(Settings const&) const = default;
 };
 
 static std::mutex g_settingsLock;
@@ -60,7 +65,7 @@ static winrt::Windows::UI::Color ToColor(DWORD c) {
     return {BYTE(c >> 24), BYTE(c >> 16), BYTE(c >> 8), BYTE(c)};
 }
 
-static wuxm::Brush MakeBrush(const Settings& s) {
+static wuxm::Brush MakeBrush(const Settings& s, float stripe = 28) {
     switch (s.mode) {
     case Mode::Color:
         return wuxm::SolidColorBrush(ToColor(s.color));
@@ -90,7 +95,7 @@ static wuxm::Brush MakeBrush(const Settings& s) {
         brush.MappingMode(wuxm::BrushMappingMode::Absolute);
         brush.SpreadMethod(wuxm::GradientSpreadMethod::Repeat);
         brush.StartPoint({0, 0});
-        brush.EndPoint({28, 28});
+        brush.EndPoint({stripe, stripe});
         const std::pair<DWORD, double> stops[] = {
             {s.color, 0.0}, {s.color, 0.5}, {s.color2, 0.5}, {s.color2, 1.0}};
         for (auto [c, offset] : stops) {
@@ -104,6 +109,38 @@ static wuxm::Brush MakeBrush(const Settings& s) {
     default:
         return nullptr;
     }
+}
+
+static DWORD Mix(DWORD color, DWORD other, double part) {
+    DWORD result = 0xFF000000;
+    for (int shift = 0; shift < 24; shift += 8)
+        result |= DWORD(((color >> shift) & 0xFF) * (1 - part) + ((other >> shift) & 0xFF) * part + 0.5) << shift;
+    return result;
+}
+
+static double Brightness(DWORD c) {
+    return (0.299 * ((c >> 16) & 0xFF) + 0.587 * ((c >> 8) & 0xFF) + 0.114 * (c & 0xFF)) / 255;
+}
+
+static bool HasTwoColors(const Settings& s) { return s.mode == Mode::Gradient || s.mode == Mode::Stripes; }
+
+// Bij donkere kleuren krijgt het startmenu witte tekst, bij lichte kleuren zwarte.
+static bool StartIsDark(const Settings& s) {
+    return (HasTwoColors(s) ? (Brightness(s.color) + Brightness(s.color2)) / 2 : Brightness(s.color)) < 0.55;
+}
+
+// In het startmenu staat overal tekst. Daarom zijn de kleuren daar rustiger en nooit helemaal doorzichtig.
+static wuxm::Brush MakeStartBrush(Settings s) {
+    if (!HasTwoColors(s)) {
+        s.mode = Mode::Acrylic;
+        s.color = (s.color & 0xFFFFFF) | std::max<DWORD>(s.color >> 24, 0x8C) << 24;
+        return MakeBrush(s);
+    }
+    const bool dark = StartIsDark(s);
+    const DWORD calm = dark ? 0xFF000000 : 0xFFFFFFFF;
+    s.color = Mix(s.color, calm, dark ? 0.4 : 0.6);
+    s.color2 = Mix(s.color2, calm, dark ? 0.4 : 0.6);
+    return MakeBrush(s, 72);
 }
 
 // Een gekleurd vlak (achtergrond of bovenrandje) van een taakbalk.
@@ -273,9 +310,78 @@ struct IconRow : std::enable_shared_from_this<IconRow> {
     }
 };
 
+static wux::FrameworkElement RootOf(wux::DependencyObject element) {
+    wux::FrameworkElement root{nullptr};
+    while (element) {
+        if (auto fe = element.try_as<wux::FrameworkElement>()) root = fe;
+        element = wuxm::VisualTreeHelper::GetParent(element);
+    }
+    return root;
+}
+
+// Achtergrondvlak van het startmenu, of een van de lagen die Windows daar nog overheen legt.
+struct StartSurface : std::enable_shared_from_this<StartSurface> {
+    winrt::weak_ref<wuxc::Border> border;
+    winrt::weak_ref<wux::FrameworkElement> themed;
+    winrt::Windows::UI::Core::CoreDispatcher dispatcher{nullptr};
+    InstanceHandle handle = 0;
+    bool isOverlay = false;
+    bool applied = false;
+    bool busy = false;
+    wuxm::Brush original{nullptr};
+    wux::ElementTheme originalTheme = wux::ElementTheme::Default;
+
+    void Apply() {
+        auto element = border.get();
+        if (!element) return;
+        const auto s = CurrentSettings();
+        busy = true;
+        try {
+            if (s.colorStart && s.mode != Mode::Normal) {
+                if (!applied) original = element.Background();
+                if (!isOverlay) {
+                    auto root = themed.get();
+                    if (!root && (root = RootOf(element))) {
+                        themed = root;
+                        originalTheme = root.RequestedTheme();
+                    }
+                    if (root) root.RequestedTheme(StartIsDark(s) ? wux::ElementTheme::Dark : wux::ElementTheme::Light);
+                }
+                applied = true;
+                element.Background(isOverlay ? wuxm::SolidColorBrush(ToColor(StartIsDark(s) ? 0x30000000 : 0x40FFFFFF))
+                                             : MakeStartBrush(s));
+            } else if (applied) {
+                if (auto root = themed.get()) {
+                    root.RequestedTheme(originalTheme);
+                    themed = nullptr;
+                }
+                element.Background(original);
+                original = nullptr;
+                applied = false;
+            }
+        } catch (...) {
+        }
+        busy = false;
+    }
+
+    void Watch() {
+        auto element = border.get();
+        if (!element) return;
+        std::weak_ptr<StartSurface> weak = weak_from_this();
+        element.RegisterPropertyChangedCallback(
+            wuxc::Border::BackgroundProperty(), [weak](wux::DependencyObject const&, wux::DependencyProperty const&) {
+                auto self = weak.lock();
+                if (!self || self->busy || !self->applied) return;
+                self->applied = false;
+                self->Apply();
+            });
+    }
+};
+
 static std::mutex g_itemsLock;
 static std::vector<std::shared_ptr<Surface>> g_surfaces;
 static std::vector<std::shared_ptr<IconRow>> g_rows;
+static std::vector<std::shared_ptr<StartSurface>> g_startSurfaces;
 
 template <typename T>
 static void ApplyOnOwnThread(std::shared_ptr<T> const& item) {
@@ -289,13 +395,16 @@ static void ApplyOnOwnThread(std::shared_ptr<T> const& item) {
 static void ApplyAll() {
     std::vector<std::shared_ptr<Surface>> surfaces;
     std::vector<std::shared_ptr<IconRow>> rows;
+    std::vector<std::shared_ptr<StartSurface>> startSurfaces;
     {
         std::lock_guard lock(g_itemsLock);
         surfaces = g_surfaces;
         rows = g_rows;
+        startSurfaces = g_startSurfaces;
     }
     for (auto& s : surfaces) ApplyOnOwnThread(s);
     for (auto& r : rows) ApplyOnOwnThread(r);
+    for (auto& s : startSurfaces) ApplyOnOwnThread(s);
 }
 
 static DWORD ReadDword(HKEY key, const wchar_t* name) {
@@ -307,16 +416,22 @@ static DWORD ReadDword(HKEY key, const wchar_t* name) {
 // Volgt de instellingen in het register en het proces van Bureaustijl.
 static void SettingsThread() {
     HKEY key = nullptr;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, kRegPath, 0, nullptr, 0, KEY_READ | KEY_NOTIFY, nullptr, &key, nullptr))
-        return;
+    // Het startmenu draait afgeschermd en mag alleen lezen, dus hier niets aanmaken.
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRegPath, 0, KEY_READ, &key)) return;
     HANDLE changed = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    bool watching = false;
     for (;;) {
-        if (RegNotifyChangeKeyValue(key, FALSE, REG_NOTIFY_CHANGE_LAST_SET, changed, TRUE) != ERROR_SUCCESS) break;
+        if (!watching && RegNotifyChangeKeyValue(key, FALSE, REG_NOTIFY_CHANGE_LAST_SET, changed, TRUE) != ERROR_SUCCESS) break;
+        watching = true;
 
         Settings s;
+        bool same;
         HANDLE app = nullptr;
-        if (DWORD pid = ReadDword(key, L"AppPid")) app = OpenProcess(SYNCHRONIZE, FALSE, pid);
-        const bool running = app && WaitForSingleObject(app, 0) == WAIT_TIMEOUT;
+        const DWORD pid = ReadDword(key, L"AppPid");
+        if (pid) app = OpenProcess(SYNCHRONIZE, FALSE, pid);
+        // Afgeschermd mag het startmenu ons proces niet openen; "geen toegang" betekent dan wel dat het nog bestaat.
+        const bool hidden = pid && !app && GetLastError() == ERROR_ACCESS_DENIED;
+        const bool running = hidden || (app && WaitForSingleObject(app, 0) == WAIT_TIMEOUT);
         if (running) {
             const DWORD mode = ReadDword(key, L"Mode");
             s.mode = mode <= 4 ? Mode(mode) : Mode::Normal;
@@ -324,15 +439,18 @@ static void SettingsThread() {
             s.color2 = ReadDword(key, L"Color2");
             s.hideLine = ReadDword(key, L"HideLine") != 0;
             s.alignRight = ReadDword(key, L"AlignRight") != 0;
+            s.colorStart = ReadDword(key, L"ColorStart") != 0;
         }
         {
             std::lock_guard lock(g_settingsLock);
+            same = g_settings == s;
             g_settings = s;
         }
-        ApplyAll();
+        if (!same) ApplyAll();
 
         HANDLE handles[] = {changed, app};
-        WaitForMultipleObjects(running ? 2 : 1, handles, FALSE, INFINITE);
+        if (WaitForMultipleObjects(app && running ? 2 : 1, handles, FALSE, hidden ? 10000 : INFINITE) == WAIT_OBJECT_0)
+            watching = false;
         if (app) CloseHandle(app);
         Sleep(30);  // meerdere waarden tegelijk gewijzigd: even samen nemen
     }
@@ -373,6 +491,9 @@ struct TreeWatcher : winrt::implements<TreeWatcher, IVisualTreeServiceCallback2,
                 std::lock_guard lock(g_itemsLock);
                 std::erase_if(g_surfaces, [&](auto& s) { return s->handle == element.Handle; });
                 std::erase_if(g_rows, [&](auto& r) { return r->handle == element.Handle; });
+                std::erase_if(g_startSurfaces, [&](auto& s) { return s->handle == element.Handle; });
+            } else if (g_inStartMenu) {
+                if (name == L"AcrylicBorder" || name == L"AcrylicOverlay") AddStartSurface(element, name == L"AcrylicOverlay");
             } else if (name == L"BackgroundFill" || name == L"BackgroundStroke") {
                 AddSurface(relation, element, name == L"BackgroundStroke");
             } else if (name == L"TaskbarFrameRepeater") {
@@ -402,6 +523,21 @@ private:
         std::wstring text(value ? value : L"", value ? SysStringLen(value) : 0);
         SysFreeString(value);
         return text;
+    }
+
+    void AddStartSurface(VisualElement const& element, bool isOverlay) {
+        auto border = FromHandle<wuxc::Border>(element.Handle);
+        auto surface = std::make_shared<StartSurface>();
+        surface->border = border;
+        surface->dispatcher = border.Dispatcher();
+        surface->handle = element.Handle;
+        surface->isOverlay = isOverlay;
+        {
+            std::lock_guard lock(g_itemsLock);
+            g_startSurfaces.push_back(surface);
+        }
+        surface->Watch();
+        ApplyOnOwnThread(surface);
     }
 
     void AddSurface(ParentChildRelation const& relation, VisualElement const& element, bool isLine) {
@@ -461,7 +597,19 @@ struct Factory : winrt::implements<Factory, IClassFactory, winrt::non_agile> {
 };
 
 // Meldt aan Bureaustijl of het laden gelukt is: 1 = bezig, 2 = klaar, 3 = mislukt.
+// Het startmenu mag niet in het register schrijven en meldt het daarom op zijn eigen vensters.
+static DWORD g_windowThread;
 static void ReportState(DWORD state, HRESULT hr) {
+    if (g_inStartMenu) {
+        EnumThreadWindows(
+            g_windowThread,
+            [](HWND window, LPARAM value) -> BOOL {
+                SetPropW(window, L"Bureaustijl.Status", reinterpret_cast<HANDLE>(value));
+                return TRUE;
+            },
+            LPARAM(state));
+        return;
+    }
     HKEY key;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Bureaustijl\\Module", 0, nullptr, 0, KEY_WRITE, nullptr, &key,
                         nullptr))
@@ -502,6 +650,7 @@ extern "C" __declspec(dllexport) LRESULT CALLBACK BureaustijlHook(int code, WPAR
     static std::atomic<bool> installed = false;
     if (GetModuleHandleW(L"Taskbar.dll") || GetModuleHandleW(L"Windows.UI.Xaml.dll")) {
         if (!installed.exchange(true)) {
+            g_windowThread = GetCurrentThreadId();
             HMODULE pinned;
             GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
                                reinterpret_cast<LPCWSTR>(&InstallThread), &pinned);
@@ -526,6 +675,10 @@ extern "C" HRESULT WINAPI DllCanUnloadNow() { return S_FALSE; }
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, void*) {
     if (reason == DLL_PROCESS_ATTACH) {
         g_module = module;
+        wchar_t path[MAX_PATH];
+        const DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
+        const std::wstring_view exe(path, length);
+        g_inStartMenu = exe.ends_with(L"\\StartMenuExperienceHost.exe");
         DisableThreadLibraryCalls(module);
     }
     return TRUE;

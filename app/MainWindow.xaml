@@ -43,6 +43,7 @@
               <DockPanel Margin="0,0,0,8"><TextBlock x:Name="Color1Label" Text="Kleur" Width="120" VerticalAlignment="Center"/><WrapPanel x:Name="Swatches1"/></DockPanel>
               <DockPanel x:Name="Color2Row"><TextBlock Text="Tweede kleur" Width="120" VerticalAlignment="Center"/><WrapPanel x:Name="Swatches2"/></DockPanel>
               <CheckBox x:Name="HideLineCheck" Content="Dun randje boven de taakbalk verbergen" Margin="0,12,0,0" Click="HideLineClick"/>
+              <CheckBox x:Name="StartCheck" Content="Startmenu kleurt mee" Margin="0,12,0,0" Click="StartClick"/>
             </StackPanel>
           </StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel>

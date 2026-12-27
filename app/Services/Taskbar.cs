@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
@@ -14,9 +16,11 @@ namespace Bureaustijl.Services
         const string ConfigKey = @"Software\Bureaustijl\Taskbar";
         const string ModuleKey = @"Software\Bureaustijl\Module";
         static readonly DispatcherTimer Timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        // "Alle toepassingspakketten" en "alle beperkte toepassingspakketten"
+        static readonly SecurityIdentifier[] SandboxedApps = { new SecurityIdentifier("S-1-15-2-1"), new SecurityIdentifier("S-1-15-2-2") };
         static uint injectedInto;
         static DateTime injectedAt;
-        static bool win10Styled;
+        static bool win10Styled, readable;
         static IntPtr module;
 
         public static event Action StatusChanged;
@@ -37,14 +41,18 @@ namespace Bureaustijl.Services
             }
 
             WriteConfig(bar);
+            LetStartMenuRead();
             if (Native.IsWindows11)
             {
                 if (NeedsModule(bar) && !Settings.Current.ModuleBlocked) Inject();
             }
             else if (bar.Mode != BarMode.Normal) { Timer.Start(); StyleWindows10(); }
             else if (win10Styled) { Timer.Stop(); SetAccent(0, 0); win10Styled = false; }
+            StartMenu.Apply();
             StatusChanged?.Invoke();
         }
+
+        public static void RaiseStatus() => StatusChanged?.Invoke();
 
         static uint WithOpacity(uint color, int percent) => (color & 0xFFFFFF) | (uint)Math.Round(percent * 2.55) << 24;
 
@@ -58,14 +66,33 @@ namespace Bureaustijl.Services
                 Put("Color2", WithOpacity(bar.Color2, bar.Opacity));
                 Put("HideLine", bar.HideLine ? 1u : 0u);
                 Put("AlignRight", bar.Align == BarAlign.Right ? 1u : 0u);
+                Put("ColorStart", StartMenu.Wanted ? 1u : 0u);
                 Put("AppPid", (uint)Process.GetCurrentProcess().Id);
             }
+        }
+
+        /// <summary>Het startmenu draait in een afgeschermde omgeving en krijgt hier leesrecht op onze instellingen, en verder niets.</summary>
+        static void LetStartMenuRead()
+        {
+            if (readable || !StartMenu.Wanted) return;
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(ConfigKey, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ReadKey | RegistryRights.ChangePermissions))
+                {
+                    var access = k.GetAccessControl(AccessControlSections.Access);
+                    foreach (var app in SandboxedApps) access.AddAccessRule(new RegistryAccessRule(app, RegistryRights.ReadKey, AccessControlType.Allow));
+                    k.SetAccessControl(access);
+                }
+                readable = true;
+            }
+            catch (Exception x) { App.Log(x); } // dan alleen geen gekleurd startmenu
         }
 
         /// <summary>Taakbalk terug naar normaal, ook als het programma afsluit.</summary>
         public static void Release()
         {
             Timer.Stop();
+            StartMenu.Stop();
             if (win10Styled) SetAccent(0, 0);
             using (var k = Registry.CurrentUser.CreateSubKey(ConfigKey)) k.SetValue("AppPid", 0, RegistryValueKind.DWord);
         }
@@ -90,11 +117,7 @@ namespace Bureaustijl.Services
             if (pid == injectedInto) return;
             if (LoadedIn(pid)) { injectedInto = pid; injectedAt = DateTime.MinValue; return; }
 
-            if (module == IntPtr.Zero) module = Native.LoadLibrary(ExtractModule());
-            var proc = module == IntPtr.Zero ? IntPtr.Zero : Native.GetProcAddress(module, "BureaustijlHook");
-            if (proc == IntPtr.Zero) return;
-            const int WH_CALLWNDPROC = 4;
-            var hook = Native.SetWindowsHookEx(WH_CALLWNDPROC, proc, module, thread);
+            var hook = HookThread(thread);
             if (hook == IntPtr.Zero) return;
             injectedInto = pid;
             injectedAt = DateTime.UtcNow;
@@ -105,6 +128,15 @@ namespace Bureaustijl.Services
             int ticks = 0;
             check.Tick += (s, e) => { StatusChanged?.Invoke(); if (++ticks > 35 || ModuleState() >= 2) check.Stop(); };
             check.Start();
+        }
+
+        /// <summary>Laat Windows de module laden in het programma waar deze thread bij hoort.</summary>
+        public static IntPtr HookThread(uint thread)
+        {
+            if (module == IntPtr.Zero) module = Native.LoadLibrary(ExtractModule());
+            var proc = module == IntPtr.Zero ? IntPtr.Zero : Native.GetProcAddress(module, "BureaustijlHook");
+            const int WH_CALLWNDPROC = 4;
+            return proc == IntPtr.Zero ? IntPtr.Zero : Native.SetWindowsHookEx(WH_CALLWNDPROC, proc, module, thread);
         }
 
         static int ReadModule(string name)
@@ -141,6 +173,13 @@ namespace Bureaustijl.Services
             var path = Path.Combine(folder, "taakbalk-" + hash + ".dll");
             Directory.CreateDirectory(folder);
             if (!File.Exists(path) || new FileInfo(path).Length != data.Length) File.WriteAllBytes(path, data);
+            try
+            {
+                var access = File.GetAccessControl(path, AccessControlSections.Access);
+                foreach (var app in SandboxedApps) access.AddAccessRule(new FileSystemAccessRule(app, FileSystemRights.ReadAndExecute, AccessControlType.Allow));
+                File.SetAccessControl(path, access);
+            }
+            catch (Exception x) { App.Log(x); } // dan alleen geen gekleurd startmenu
             return path;
         }
 

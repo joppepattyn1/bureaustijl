@@ -18,7 +18,7 @@ files = {n.split(key, 1)[1]: z.read(n).decode("utf-8", "ignore") for n in z.name
 names = {}
 for text in files.values():
     for m in re.findall(r'#include "winrt/([^"]+)"', text): names[m.lower()] = m
-for n in ("", ".Shapes", ".Media"): names[f"windows.ui.xaml{n}.h".lower()] = f"Windows.UI.Xaml{n}.h"
+for n in ("", ".Shapes", ".Media", ".Controls"): names[f"windows.ui.xaml{n}.h".lower()] = f"Windows.UI.Xaml{n}.h"
 for n in ("Windows.UI.h", "Windows.UI.Core.h", "Windows.Foundation.h", "Windows.Foundation.Collections.h", "Windows.Foundation.Numerics.h"): names[n.lower()] = n
 for n, text in files.items():
     path = os.path.join("tools/include.tmp/winrt", names.get(n.lower(), n))

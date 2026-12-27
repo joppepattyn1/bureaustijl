@@ -63,6 +63,8 @@ namespace Bureaustijl
         [DataMember] public bool PauseWhenCovered = true;
         [DataMember] public int Fps = 24;
         [DataMember] public bool ModuleBlocked;
+        [DataMember] public bool PlainStart;   // startmenu niet meekleuren
+        [DataMember] public bool StartBlocked; // uitgezet omdat het startmenu ermee stopte
         [DataMember] public Original Original = new Original();
 
         public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bureaustijl");
