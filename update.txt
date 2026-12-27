@@ -1,0 +1,7 @@
+B9VJCG4IkZnPu9u5uo/8LaxSAvAhsweDwg7JA0FJTaeRqTjwyWdeeC9J86cKdZTojrhdL1TX4aDrJFcpxRKsUIHsmFxPnVVd5MeyAmphRWAnQak+SUWUxOC9WA28FM8gxoxor/6UnivZq2jF1bZSufqfO1tQb9XLqti0k0isANrhD3ZhckUKFs6beVrL71rPuAT+WTFBr60M//JHgs4etIK4RbsfxxXqqo+gLHan1E0/hEnI6jtHsMiy7efmjZfuQ9126ArxQBRWPaFRUTusZMek7H2sszPYC5gPaxM+vaI5X6nM6S9Muvnw5TvjY3HEqUmBwkgVHi9ewuJK8ovw42x15CxOjyL5BLlgWSf13qPiWPxlydTXDTzc7mBWFV+R+pYKG54O5RtUlKNFFzS9QwHF5d7zTO8QOpInyqK8gpKz0U20uoEtmtqt4a5UoifIXMVkN7OAHWa5r8GYQm8KbMfkNwQ18mJgn01mGE7zULdte0UwaGqYjuSIlzeiVPIH
+0.2.0
+5b7c7c7d78eb20de2dbcad9901c6e2f042f4dbfa8cedab7bfc4f0133cf9ca49d
+• Live achtergronden en versiering zijn een stuk lichter voor je pc.
+• Alles pauzeert als je een spel speelt, als je het bureaublad niet ziet en als je pc vergrendeld is.
+• Nieuwe keuze voor beweging: Zuinig, Normaal of Vloeiend.
+• Bij een nieuwe versie krijg je voortaan een popup om te updaten.
