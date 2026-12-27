@@ -10,6 +10,7 @@
         <RadioButton x:Name="NavThemes" Style="{StaticResource Nav}" Tag="&#xE790;" Content="Thema's" GroupName="nav" IsChecked="True" Checked="Navigate"/>
         <RadioButton x:Name="NavBar" Style="{StaticResource Nav}" Tag="&#xE90E;" Content="Taakbalk" GroupName="nav" Checked="Navigate"/>
         <RadioButton x:Name="NavWall" Style="{StaticResource Nav}" Tag="&#xE91B;" Content="Achtergronden" GroupName="nav" Checked="Navigate"/>
+        <RadioButton x:Name="NavFiles" Style="{StaticResource Nav}" Tag="&#xE8B7;" Content="Verkenner" GroupName="nav" Checked="Navigate"/>
         <RadioButton x:Name="NavMore" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Meer" GroupName="nav" Checked="Navigate"/>
       </StackPanel>
     </DockPanel>
@@ -81,6 +82,32 @@
           </StackPanel></Border>
         </StackPanel>
 
+        <StackPanel x:Name="PageFiles" Visibility="Collapsed">
+          <TextBlock Style="{StaticResource H1}" Text="Verkenner"/>
+          <Border x:Name="FilesPreview" CornerRadius="10" Height="170" Margin="0,0,0,12" Background="{StaticResource Raised}"/>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Vensters" Margin="0,0,0,12"/>
+            <StackPanel x:Name="FrameOptions">
+              <CheckBox x:Name="TintCheck" Content="Rand en titelbalk kleuren" Click="TintClick"/>
+              <StackPanel x:Name="TintOptions" Margin="0,14,0,0">
+                <CheckBox x:Name="FollowCheck" Content="Dezelfde kleur als de taakbalk" Click="FollowClick"/>
+                <DockPanel x:Name="FrameColorRow" Margin="0,14,0,0"><TextBlock Text="Kleur" Width="120" VerticalAlignment="Center"/><WrapPanel x:Name="SwatchesFiles"/></DockPanel>
+                <TextBlock Style="{StaticResource Note}" Text="De titelbalk krijgt een zachtere tint, zodat de tekst op de tabbladen leesbaar blijft."/>
+              </StackPanel>
+              <TextBlock Style="{StaticResource H2}" Text="Hoeken" Margin="0,18,0,10"/>
+              <WrapPanel x:Name="CornerChoices"><RadioButton Tag="Standard" Content="Standaard" Click="CornerClick"/><RadioButton Tag="Round" Content="Rond" Click="CornerClick"/><RadioButton Tag="Small" Content="Een beetje rond" Click="CornerClick"/><RadioButton Tag="Square" Content="Recht" Click="CornerClick"/></WrapPanel>
+            </StackPanel>
+            <TextBlock x:Name="FrameNote" Style="{StaticResource Note}" Text="Vensters kleuren werkt alleen op Windows 11." Visibility="Collapsed"/>
+          </StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Gekleurde mappen"/>
+            <TextBlock Style="{StaticResource Note}" Text="Klik op een kleur en kies daarna de map." Margin="0,3,0,12"/>
+            <WrapPanel x:Name="FolderTiles"/>
+            <StackPanel x:Name="FolderList"/>
+          </StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel x:Name="FilesOptions"><TextBlock Style="{StaticResource H2}" Text="Weergave" Margin="0,0,0,12"/></StackPanel></Border>
+        </StackPanel>
+
         <StackPanel x:Name="PageMore" Visibility="Collapsed">
           <TextBlock Style="{StaticResource H1}" Text="Meer"/>
           <Border Style="{StaticResource Card}"><StackPanel>
@@ -90,7 +117,7 @@
           </StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel x:Name="WindowsOptions"><TextBlock Style="{StaticResource H2}" Text="Windows" Margin="0,0,0,12"/></StackPanel></Border>
           <Border Style="{StaticResource Card}"><DockPanel><Button DockPanel.Dock="Right" Content="Alles herstellen" Click="RestoreClick" VerticalAlignment="Center"/>
-            <StackPanel Margin="0,0,16,0"><TextBlock Style="{StaticResource H2}" Text="Terug naar hoe het was"/><TextBlock Style="{StaticResource Note}" Text="Zet de taakbalk, achtergronden en Windows-instellingen terug zoals ze waren voordat je Bureaustijl gebruikte."/></StackPanel></DockPanel></Border>
+            <StackPanel Margin="0,0,16,0"><TextBlock Style="{StaticResource H2}" Text="Terug naar hoe het was"/><TextBlock Style="{StaticResource Note}" Text="Zet de taakbalk, achtergronden, mapkleuren en Windows-instellingen terug zoals ze waren voordat je Bureaustijl gebruikte."/></StackPanel></DockPanel></Border>
           <Border Style="{StaticResource Card}"><DockPanel><Button DockPanel.Dock="Right" Content="Afsluiten" Click="QuitClick" VerticalAlignment="Center"/>
             <StackPanel Margin="0,0,16,0"><TextBlock Style="{StaticResource H2}" Text="Programma helemaal afsluiten"/><TextBlock Style="{StaticResource Note}" Text="Het kruisje sluit alleen dit venster. Bij afsluiten verdwijnen ook de taakbalkstijl en live achtergronden, tot je het programma weer start."/></StackPanel></DockPanel></Border>
         </StackPanel>

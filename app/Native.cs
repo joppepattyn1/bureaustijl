@@ -24,6 +24,7 @@ namespace Bureaustijl
         public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1), HWND_BROADCAST = new IntPtr(0xffff);
 
         public delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
+        public delegate void WinEventProc(IntPtr hook, uint what, IntPtr window, int item, int child, uint thread, uint time);
         public delegate bool MonitorProc(IntPtr monitor, IntPtr hdc, ref RECT rect, IntPtr data);
 
         [DllImport("user32", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
@@ -64,6 +65,10 @@ namespace Bureaustijl
         [DllImport("kernel32")] public static extern bool CloseHandle(IntPtr handle);
         [DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder path, ref int size);
         [DllImport("kernel32")] public static extern bool SetProcessInformation(IntPtr process, int kind, ref PowerThrottling info, int size);
+        [DllImport("shell32", CharSet = CharSet.Unicode)] public static extern void SHChangeNotify(int what, uint flags, string first, string second);
+        [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool WritePrivateProfileString(string part, string key, string value, string file);
+        [DllImport("user32")] public static extern IntPtr SetWinEventHook(uint first, uint last, IntPtr module, WinEventProc proc, uint process, uint thread, uint flags);
+        [DllImport("user32")] public static extern bool UnhookWinEvent(IntPtr hook);
         [DllImport("ntdll")] public static extern int RtlGetVersion(ref OSVERSIONINFO info);
 
         public static string ClassOf(IntPtr hwnd)

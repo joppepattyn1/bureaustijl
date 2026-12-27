@@ -46,9 +46,12 @@ namespace Bureaustijl
                 AlignChoices.IsEnabled = GradientChoice.IsEnabled = StripesChoice.IsEnabled = VerticalChoice.IsEnabled = CenterChoice.IsEnabled = RainbowChoice.IsEnabled = false;
                 AlignNote.Text = "De plaats van de iconen, de kleurverlopen, zuurstok en regenboog werken alleen op Windows 11.";
             }
+            FrameOptions.IsEnabled = Native.IsWindows11;
+            FrameNote.Visibility = Show(!Native.IsWindows11);
             BuildThemes();
             BuildScenes();
             BuildWindowsOptions();
+            BuildFolderTiles();
             ScreensChanged();
             Refresh();
         }
@@ -81,11 +84,12 @@ namespace Bureaustijl
             PageThemes.Visibility = Show(NavThemes.IsChecked == true);
             PageBar.Visibility = Show(NavBar.IsChecked == true);
             PageWall.Visibility = Show(NavWall.IsChecked == true);
+            PageFiles.Visibility = Show(NavFiles.IsChecked == true);
             PageMore.Visibility = Show(NavMore.IsChecked == true);
             Scroller.ScrollToTop();
         }
 
-        public void OpenPage(int index) => new[] { NavThemes, NavBar, NavWall, NavMore }[index].IsChecked = true;
+        public void OpenPage(int index) => new[] { NavThemes, NavBar, NavWall, NavFiles, NavMore }[index].IsChecked = true;
 
         static Visibility Show(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
 
@@ -120,6 +124,14 @@ namespace Bureaustijl
             Check(FpsChoices, S.Fps.ToString());
             PauseCheck.IsChecked = S.PauseWhenCovered;
             AutoStartCheck.IsChecked = RegistryTweaks.AutoStart;
+            TintCheck.IsChecked = S.Explorer.Tint;
+            FollowCheck.IsChecked = S.Explorer.FollowBar;
+            TintOptions.Visibility = Show(S.Explorer.Tint);
+            FrameColorRow.Visibility = Show(!S.Explorer.FollowBar || Bar.Mode == BarMode.Normal);
+            Check(CornerChoices, S.Explorer.Corners.ToString());
+            BuildSwatches(SwatchesFiles, S.Explorer.Color, c => S.Explorer.Color = c);
+            BuildFilesPreview();
+            BuildFolderList();
             BuildPreview(align);
             DrawMap();
             ShowChosen();
@@ -439,15 +451,108 @@ namespace Bureaustijl
 
         void PauseClick(object s, RoutedEventArgs e) { S.PauseWhenCovered = PauseCheck.IsChecked == true; Changed(); }
 
+        // ---------- verkenner ----------
+
+        void TintClick(object s, RoutedEventArgs e) { S.Explorer.Tint = TintCheck.IsChecked == true; Changed(); }
+        void FollowClick(object s, RoutedEventArgs e) { S.Explorer.FollowBar = FollowCheck.IsChecked == true; Changed(); }
+        void CornerClick(object s, RoutedEventArgs e) { S.Explorer.Corners = TagOf<Corners>(s); Changed(); }
+
+        static Image FolderPicture(uint color, double size) => new Image { Source = new DrawingImage(FolderColors.Picture(color)), Width = size, Height = size };
+
+        /// <summary>Nagetekend venster van Verkenner.</summary>
+        void BuildFilesPreview()
+        {
+            bool light = RegistryTweaks.Get(RegistryTweaks.Personalize, "AppsUseLightTheme", 1) != 0, tint = S.Explorer.Tint;
+            var ink = new SolidColorBrush(light ? Color.FromRgb(0x1B, 0x1B, 0x1B) : Colors.White);
+            var page = new SolidColorBrush(light ? Color.FromRgb(0xFB, 0xFB, 0xFB) : Color.FromRgb(0x20, 0x20, 0x20));
+            var title = new SolidColorBrush(tint ? ToColor(ExplorerStyle.TitleColor()) : light ? Color.FromRgb(0xE8, 0xEC, 0xF2) : Color.FromRgb(0x2B, 0x2B, 0x2B));
+            var edge = new SolidColorBrush(tint ? ToColor(ExplorerStyle.Color) : Color.FromRgb(0x77, 0x77, 0x77));
+            double r = S.Explorer.Corners == Corners.Square ? 0 : S.Explorer.Corners == Corners.Small ? 4 : 8;
+
+            var tab = new Border { Background = page, CornerRadius = new CornerRadius(Math.Min(r, 6), Math.Min(r, 6), 0, 0), Padding = new Thickness(12, 5, 40, 5), Margin = new Thickness(10, 7, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Child = new TextBlock { Text = "Documenten", Foreground = ink, FontSize = 13 } };
+            var bar = new DockPanel { Background = title, Height = 36 };
+            var buttons = new TextBlock { Text = "–   □   ✕", Foreground = ink, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+            DockPanel.SetDock(buttons, Dock.Right);
+            bar.Children.Add(buttons);
+            bar.Children.Add(tab);
+            var folders = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 10, 0, 0) };
+            foreach (var (name, color) in new[] { ("School", 0xFF2F7FE0u), ("Foto's", 0xFFF0709Fu), ("Muziek", 0xFF3FAE5Au), ("Werk", 0xFFF08A24u) })
+            {
+                var one = new StackPanel { Width = 84 };
+                one.Children.Add(FolderPicture(color, 52));
+                one.Children.Add(new TextBlock { Text = name, Foreground = ink, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center });
+                folders.Children.Add(one);
+            }
+            var inside = new DockPanel { Background = page };
+            DockPanel.SetDock(bar, Dock.Top);
+            inside.Children.Add(bar);
+            inside.Children.Add(folders);
+            inside.SizeChanged += (s, e) => inside.Clip = new RectangleGeometry(new Rect(e.NewSize), Math.Max(0, r - 1), Math.Max(0, r - 1));
+            FilesPreview.Child = new Border { Width = 470, Margin = new Thickness(0, 16, 0, 16), BorderBrush = edge, BorderThickness = new Thickness(tint ? 2 : 1), CornerRadius = new CornerRadius(r), Child = inside };
+        }
+
+        void BuildFolderTiles()
+        {
+            foreach (var (name, color) in FolderColors.Choices)
+            {
+                var b = Tile(FolderPicture(color, 46), name + " voor een map kiezen", () => ColorFolder(color));
+                b.Padding = new Thickness(7, 3, 7, 3);
+                b.Margin = new Thickness(0, 0, 8, 8);
+                b.ToolTip = name;
+                FolderTiles.Children.Add(b);
+            }
+        }
+
+        void ColorFolder(uint color)
+        {
+            string folder;
+            using (var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = "Welke map wil je deze kleur geven?", ShowNewFolderButton = false })
+            {
+                if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+                folder = dialog.SelectedPath;
+            }
+            try
+            {
+                var no = FolderColors.Refuse(folder);
+                if (no != null) { MessageBox.Show(this, no, "Bureaustijl"); return; }
+                FolderColors.Set(folder, color);
+            }
+            catch (Exception x) { App.Log(x); MessageBox.Show(this, "Deze map kon geen kleur krijgen.\n\n" + x.Message, "Bureaustijl"); }
+            BuildFolderList();
+        }
+
+        void BuildFolderList()
+        {
+            FolderList.Children.Clear();
+            foreach (var item in S.Folders.OrderBy(f => f.Key).ToList())
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+                var back = new Button { Content = "Terugzetten", FontSize = 13, Padding = new Thickness(12, 5, 12, 5) };
+                AutomationProperties.SetName(back, "Kleur terugzetten van " + item.Key);
+                back.Click += (s, e) =>
+                {
+                    try { FolderColors.Restore(item.Key); }
+                    catch (Exception x) { App.Log(x); MessageBox.Show(this, "Deze map kon niet worden teruggezet.\n\n" + x.Message, "Bureaustijl"); }
+                    BuildFolderList();
+                };
+                DockPanel.SetDock(back, Dock.Right);
+                row.Children.Add(back);
+                row.Children.Add(FolderPicture(item.Value.Color, 26));
+                row.Children.Add(new TextBlock { Text = item.Key, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 12, 0), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = item.Key });
+                FolderList.Children.Add(row);
+            }
+        }
+
         // ---------- meer ----------
 
         void BuildWindowsOptions()
         {
+            Panel into = WindowsOptions;
             void Add(string text, Func<bool> get, Action<bool> set)
             {
                 var c = new CheckBox { Content = text, IsChecked = get(), Margin = new Thickness(0, 0, 0, 14) };
                 c.Click += (s, e) => { try { set(c.IsChecked == true); } catch (Exception x) { App.Log(x); c.IsChecked = get(); } };
-                WindowsOptions.Children.Add(c);
+                into.Children.Add(c);
             }
             void AddKey(string text, string key, string name, int standard, int on, int off) =>
                 Add(text, () => RegistryTweaks.Get(key, name, standard) == on, v => RegistryTweaks.Set(key, name, v ? on : off));
@@ -461,6 +566,18 @@ namespace Bureaustijl
             if (Native.IsWindows11) AddKey("Seconden tonen in de klok", RegistryTweaks.Advanced, "ShowSecondsInSystemClock", 0, 1, 0);
             AddKey("Knop Taakweergave tonen", RegistryTweaks.Advanced, "ShowTaskViewButton", 1, 1, 0);
             Add("Zoeken op de taakbalk tonen", () => RegistryTweaks.Get(RegistryTweaks.Search, "SearchboxTaskbarMode", 1) != 0, v => RegistryTweaks.Set(RegistryTweaks.Search, "SearchboxTaskbarMode", v ? 1 : 0));
+
+            into = FilesOptions;
+            void AddFiles(string text, string key, string name, int standard, int on, int off) =>
+                Add(text, () => RegistryTweaks.Get(key, name, standard) == on, v => { RegistryTweaks.Set(key, name, v ? on : off); ExplorerStyle.RefreshWindows(); });
+            AddFiles("Bestandsextensies tonen, zoals .jpg en .pdf", RegistryTweaks.Advanced, "HideFileExt", 1, 0, 1);
+            AddFiles("Verborgen bestanden tonen", RegistryTweaks.Advanced, "Hidden", 2, 1, 2);
+            if (Native.IsWindows11) AddFiles("Compacte weergave, met minder ruimte tussen de regels", RegistryTweaks.Advanced, "UseCompactMode", 0, 1, 0);
+            AddFiles("Selectievakjes bij bestanden", RegistryTweaks.Advanced, "AutoCheckSelect", 0, 1, 0);
+            AddFiles("Openen bij Deze pc", RegistryTweaks.Advanced, "LaunchTo", 2, 1, 2);
+            AddFiles("Alle mappen in het linkerpaneel", RegistryTweaks.Advanced, "NavPaneShowAllFolders", 0, 1, 0);
+            AddFiles("Onlangs gebruikte bestanden op de startpagina", RegistryTweaks.Explorer, "ShowRecent", 1, 1, 0);
+            FilesOptions.Children.Add(new TextBlock { Text = "Zie je geen verschil? Sluit Verkenner dan en open hem opnieuw.", Style = (Style)FindResource("Note") });
         }
 
         void AutoStartClick(object s, RoutedEventArgs e) => RegistryTweaks.AutoStart = AutoStartCheck.IsChecked == true;
@@ -468,13 +585,15 @@ namespace Bureaustijl
 
         void RestoreClick(object s, RoutedEventArgs e)
         {
-            if (MessageBox.Show(this, "Je taakbalk, achtergronden en Windows-instellingen gaan terug naar hoe ze waren. Doorgaan?", "Alles herstellen", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(this, "Je taakbalk, achtergronden, mapkleuren en Windows-instellingen gaan terug naar hoe ze waren. Doorgaan?", "Alles herstellen", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             applyTimer.Stop();
-            S.Look = new Look(); S.BeforeTheme = null; S.Theme = null;
+            S.Look = new Look(); S.BeforeTheme = null; S.Theme = null; S.Explorer = new ExplorerSettings();
             App.ApplyAll();
-            try { RegistryTweaks.RestoreAll(); StaticWallpaper.Restore(); } catch (Exception x) { App.Log(x); MessageBox.Show(this, "Niet alles kon worden teruggezet.\n\n" + x.Message, "Bureaustijl"); }
+            var failed = FolderColors.RestoreAll();
+            if (failed.Count > 0) MessageBox.Show(this, "Deze mappen konden niet worden teruggezet:\n\n" + string.Join("\n", failed), "Bureaustijl");
+            try { RegistryTweaks.RestoreAll(); StaticWallpaper.Restore(); ExplorerStyle.RefreshWindows(); } catch (Exception x) { App.Log(x); MessageBox.Show(this, "Niet alles kon worden teruggezet.\n\n" + x.Message, "Bureaustijl"); }
             Settings.Save();
-            while (WindowsOptions.Children.Count > 1) WindowsOptions.Children.RemoveAt(1);
+            foreach (var panel in new[] { WindowsOptions, FilesOptions }) while (panel.Children.Count > 1) panel.Children.RemoveAt(1);
             BuildWindowsOptions();
             Refresh();
         }

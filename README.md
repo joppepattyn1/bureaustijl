@@ -2,13 +2,14 @@
 
 **[Bureaustijl.exe downloaden](https://github.com/joppepattyn1/bureaustijl/raw/download/Bureaustijl.exe)** (testversie, Windows 10 en 11)
 
-Windows-programma om je taakbalk en achtergronden aan te passen.
+Windows-programma om je taakbalk, achtergronden en Verkenner aan te passen.
 
 - **Thema's:** 16 stuks, van Kerst en Halloween tot Lente, Oceaan, Regenstad en Feest
 - **Taakbalk:** doorzichtig, eigen kleur, matglas, kleurverlopen, zuurstok of regenboog, iconen links, midden of rechts
 - **Versiering:** lampjes, sneeuw, bloesem, blaadjes, hartjes, belletjes, regen, slingers, sterretjes of een neonlijn
 - **Huisdier:** een kat, hond, eend, pinguïn of spookje dat over je taakbalk wandelt
 - **Achtergronden:** per scherm een andere foto, video, gif of ingebouwde live achtergrond
+- **Verkenner:** gekleurde vensterrand en titelbalk, hoeken, gekleurde mappen en weergaveopties
 - **Alles herstellen** zet je oorspronkelijke instellingen terug
 
 De plaats van de iconen, de kleurverlopen, zuurstok en regenboog werken alleen op Windows 11.

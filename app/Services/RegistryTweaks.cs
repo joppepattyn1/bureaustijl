@@ -7,6 +7,7 @@ namespace Bureaustijl.Services
     static class RegistryTweaks
     {
         public const string Advanced = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+        public const string Explorer = @"Software\Microsoft\Windows\CurrentVersion\Explorer";
         public const string Personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
         public const string Search = @"Software\Microsoft\Windows\CurrentVersion\Search";
         const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";

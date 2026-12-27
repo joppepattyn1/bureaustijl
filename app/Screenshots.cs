@@ -22,9 +22,11 @@ namespace Bureaustijl
             Settings.Current.Look.Bar.Align = BarAlign.Right;
             Settings.Current.Look.Bar.Pet = Pet.Cat;
             Settings.Current.Theme = "kerst";
+            Settings.Current.Explorer.Tint = true;
+            Settings.Current.Folders[@"C:\Users\voorbeeld\Documenten\Foto's"] = new FolderBackup { Color = 0xFFF0709F };
             var window = new MainWindow { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
             window.Show();
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
                 window.OpenPage(i);
                 window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);

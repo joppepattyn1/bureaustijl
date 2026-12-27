@@ -11,6 +11,7 @@ namespace Bureaustijl
     // Nieuwe waarden achteraan: de instellingen bewaren het nummer.
     public enum Decor { None, Christmas, Winter, Halloween, NewYear, Blossom, Leaves, Hearts, Bubbles, Rain, Party, Twinkle, Neon }
     public enum Pet { None, Cat, Dog, Duck, Penguin, Ghost }
+    public enum Corners { Standard, Square, Round, Small } // de nummers van Windows zelf
     public enum LiveKind { None, Scene, Video }
 
     [DataContract]
@@ -49,6 +50,25 @@ namespace Bureaustijl
     }
 
     [DataContract]
+    public class ExplorerSettings
+    {
+        [DataMember] public bool Tint;             // rand en titelbalk kleuren
+        [DataMember] public bool FollowBar = true; // dezelfde kleur als de taakbalk
+        [DataMember] public uint Color = 0xFF1D4ED8;
+        [DataMember] public Corners Corners;
+    }
+
+    /// <summary>Hoe een map eruitzag voordat hij een kleur kreeg.</summary>
+    [DataContract]
+    public class FolderBackup
+    {
+        [DataMember] public uint Color;
+        [DataMember] public string Ini;            // oude desktop.ini (base64), null = was er niet
+        [DataMember] public int IniAttributes;
+        [DataMember] public bool WasReadOnly;
+    }
+
+    [DataContract]
     public class Original
     {
         [DataMember] public Dictionary<string, int> Registry = new Dictionary<string, int>(); // -1 = bestond niet
@@ -68,6 +88,8 @@ namespace Bureaustijl
         [DataMember] public bool ModuleBlocked;
         [DataMember] public bool PlainStart;   // startmenu niet meekleuren
         [DataMember] public bool StartBlocked; // uitgezet omdat het startmenu ermee stopte
+        [DataMember] public ExplorerSettings Explorer = new ExplorerSettings();
+        [DataMember] public Dictionary<string, FolderBackup> Folders = new Dictionary<string, FolderBackup>();
         [DataMember] public Original Original = new Original();
 
         public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bureaustijl");
@@ -93,6 +115,8 @@ namespace Bureaustijl
             s.Look = s.Look ?? new Look();
             s.Look.Bar = s.Look.Bar ?? new BarSettings();
             s.Look.Live = s.Look.Live ?? new Dictionary<string, LiveSettings>();
+            s.Explorer = s.Explorer ?? new ExplorerSettings();
+            s.Folders = s.Folders ?? new Dictionary<string, FolderBackup>();
             s.Original = s.Original ?? new Original();
             if (s.Fps < 5) s.Fps = 24; // instellingen van versie 0.1.0
         }

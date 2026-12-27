@@ -63,6 +63,7 @@ namespace Bureaustijl
             Try(Taskbar.Apply);
             Try(() => LiveWallpaper.Apply(rebuildLive));
             Try(TaskbarDecor.Apply);
+            Try(ExplorerStyle.Apply);
         }
 
         static void Try(Action action) { try { action(); } catch (Exception x) { Log(x); } }
@@ -153,6 +154,7 @@ namespace Bureaustijl
         {
             Try(TaskbarDecor.CloseAll);
             Try(LiveWallpaper.CloseAll);
+            Try(ExplorerStyle.Release);
             Try(Taskbar.Release);
             if (tray != null) tray.Visible = false;
             Shutdown();
