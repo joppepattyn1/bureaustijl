@@ -11,10 +11,11 @@ namespace Bureaustijl.Services
     /// </summary>
     static class ExplorerStyle
     {
-        const int Corner = 33, Border = 34, Caption = 35, Text = 36, Standard = -1;
+        const int Corner = 33, Border = 34, Caption = 35, Text = 36, Backdrop = 38, Standard = -1;
+        const int NoBackdrop = 1, TabbedBackdrop = 4;
         static readonly DispatcherTimer Timer = new DispatcherTimer();
-        static readonly int[] Again = { 30, 220, 900 }; // milliseconden na een wissel
-        static readonly HashSet<IntPtr> Styled = new HashSet<IntPtr>();
+        static readonly int[] Again = { 30, 220, 900, 2500 }; // milliseconden na een wissel
+        static readonly Dictionary<IntPtr, int> Styled = new Dictionary<IntPtr, int>(); // met de achtergrondsoort die Verkenner zelf koos
         static readonly Native.WinEventProc Changed = (h, e, w, o, c, t, m) => Soon();
         static IntPtr hook;
         static int turn;
@@ -38,7 +39,7 @@ namespace Bureaustijl.Services
             Timer.Stop();
             if (hook != IntPtr.Zero) { Native.UnhookWinEvent(hook); hook = IntPtr.Zero; }
             foreach (var window in Styled)
-                if (Native.IsWindow(window)) { Colors(window, Standard, Standard, Standard); Set(window, Corner, 0); }
+                if (Native.IsWindow(window.Key)) { Colors(window.Key, Standard, Standard, Standard); Set(window.Key, Backdrop, window.Value); Set(window.Key, Corner, 0); }
             Styled.Clear();
         }
 
@@ -62,11 +63,19 @@ namespace Bureaustijl.Services
         static void Paint()
         {
             var open = Windows();
-            Styled.RemoveWhere(w => !open.Contains(w));
+            foreach (var gone in new List<IntPtr>(Styled.Keys)) if (!open.Contains(gone)) Styled.Remove(gone);
             uint color = TitleColor(), edge = Color;
             foreach (var window in open)
             {
-                Styled.Add(window);
+                if (!Styled.TryGetValue(window, out int own))
+                {
+                    if (Native.DwmGetWindowAttribute(window, Backdrop, out own, 4) != 0) own = 0;
+                    if (own <= NoBackdrop) own = TabbedBackdrop; // nog van een vorige keer, of Verkenner was nog aan het opstarten
+                    Styled[window] = own;
+                }
+                // Windows kleurt maar een smalle strook als er een doorschijnende achtergrond (mica) onder ligt. Zonder die
+                // achtergrond loopt de kleur door in het hele deel dat Verkenner doorzichtig laat.
+                Set(window, Backdrop, S.Tint && !S.ShortTint ? NoBackdrop : own);
                 if (S.Tint) Colors(window, Bgr(edge), Bgr(color), Bgr(IsDark(color) ? 0xFFFFFFu : 0u));
                 else Colors(window, Standard, Standard, Standard);
                 Set(window, Corner, (int)S.Corners);

@@ -27,7 +27,7 @@ namespace Bureaustijl
         {
             base.OnStartup(e);
             int photos = Array.IndexOf(e.Args, "--schermafbeeldingen");
-            if (photos >= 0) { Screenshots.Save(e.Args[photos + 1]); Shutdown(); return; }
+            if (photos >= 0) { Palette.Apply(); Screenshots.Save(e.Args[photos + 1]); Shutdown(); return; }
 
             int bench = Array.IndexOf(e.Args, "--meet");
             if (bench >= 0) { Bench.Run(e.Args[bench + 1]); Shutdown(); return; }
@@ -116,6 +116,7 @@ namespace Bureaustijl
                 if (updateWindow != null) { updateWindow.Activate(); return; }
                 if (!asked && update.Version == dismissed) return;
                 if (!asked && Native.AnyFullScreen()) { updateTimer.Interval = TimeSpan.FromMinutes(5); return; } // niet midden in een spel
+                Palette.Apply();
                 updateWindow = new UpdateWindow(update);
                 if (window != null && window.IsVisible) { updateWindow.Owner = window; updateWindow.WindowStartupLocation = WindowStartupLocation.CenterOwner; }
                 updateWindow.Closed += (s, e) => { updateWindow = null; dismissed = update.Version; };
@@ -143,6 +144,7 @@ namespace Bureaustijl
 
         void ShowWindow()
         {
+            Palette.Apply();
             if (window == null) { window = new MainWindow(); window.Closed += (s, e) => { window = null; Bureaustijl.MainWindow.FreeMemory(); SaveEnergy(); }; }
             window.Show();
             if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;

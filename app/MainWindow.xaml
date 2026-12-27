@@ -1,11 +1,10 @@
 <Window x:Class="Bureaustijl.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Bureaustijl" Width="1080" Height="760" MinWidth="860" MinHeight="560" WindowStartupLocation="CenterScreen" Icon="Bureaustijl.ico"
-        Background="{StaticResource Bg}" Foreground="{StaticResource Ink}" FontFamily="{StaticResource Ui}" FontSize="14" UseLayoutRounding="True">
+        Title="Bureaustijl" Width="1180" Height="820" MinWidth="1150" MinHeight="560" WindowStartupLocation="CenterScreen" Icon="Bureaustijl.ico"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Ink}" FontFamily="{StaticResource Ui}" FontSize="14" UseLayoutRounding="True">
   <Grid>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition/></Grid.ColumnDefinitions>
-    <DockPanel Margin="16,24,8,20">
-      <TextBlock DockPanel.Dock="Top" Text="Bureaustijl" FontFamily="{StaticResource Display}" FontSize="21" FontWeight="SemiBold" Margin="14,0,0,24"/>
-      <StackPanel DockPanel.Dock="Bottom" Margin="14,0,8,0"><TextBlock x:Name="VersionText" Style="{StaticResource Note}" Margin="0,0,0,8"/><Button Content="Zoeken naar updates" FontSize="13" Padding="12,6" HorizontalAlignment="Left" Click="UpdateClick"/></StackPanel>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="216"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <DockPanel Margin="12,14,8,20">
+      <StackPanel DockPanel.Dock="Bottom" Margin="16,0,8,0"><TextBlock x:Name="VersionText" Style="{StaticResource Note}" Margin="0,0,0,8"/><Button Content="Zoeken naar updates" FontSize="13" Padding="12,6" HorizontalAlignment="Left" Click="UpdateClick"/></StackPanel>
       <StackPanel>
         <RadioButton x:Name="NavThemes" Style="{StaticResource Nav}" Tag="&#xE790;" Content="Thema's" GroupName="nav" IsChecked="True" Checked="Navigate"/>
         <RadioButton x:Name="NavBar" Style="{StaticResource Nav}" Tag="&#xE90E;" Content="Taakbalk" GroupName="nav" Checked="Navigate"/>
@@ -16,52 +15,58 @@
     </DockPanel>
 
     <ScrollViewer x:Name="Scroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
-      <Grid Margin="24,24,28,24" MaxWidth="900" HorizontalAlignment="Stretch">
+      <Grid Margin="24,14,20,28" Width="880" HorizontalAlignment="Left">
         <StackPanel x:Name="PageThemes">
-          <TextBlock Style="{StaticResource H1}" Text="Kies een sfeer"/>
-          <Border x:Name="ActiveTheme" Style="{StaticResource Card}" Visibility="Collapsed"><DockPanel>
-            <Button DockPanel.Dock="Right" Content="Thema stoppen" Click="StopTheme" VerticalAlignment="Center"/>
-            <StackPanel><TextBlock x:Name="ActiveThemeName" Style="{StaticResource H2}"/><TextBlock Style="{StaticResource Note}" Text="Stoppen zet je vorige taakbalk en achtergronden terug."/></StackPanel></DockPanel></Border>
-          <WrapPanel x:Name="ThemeTiles"/>
+          <Grid x:Name="Hero" Height="320" Margin="0,0,0,28">
+            <Border x:Name="HeroPicture" CornerRadius="12"/>
+            <Border CornerRadius="12"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0.75,0"><GradientStop Color="#B0000000" Offset="0"/><GradientStop Color="#00000000" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+            <StackPanel Margin="32,30,0,0" Width="380" HorizontalAlignment="Left">
+              <TextBlock x:Name="HeroName" Foreground="White" FontFamily="{StaticResource Display}" FontSize="40" FontWeight="SemiBold"/>
+              <TextBlock x:Name="HeroText" Foreground="#F0FFFFFF" FontSize="15" LineHeight="22" Margin="0,6,0,18"/>
+              <Button x:Name="HeroStop" Content="Thema stoppen" Style="{StaticResource OnPhoto}" HorizontalAlignment="Left" Click="StopTheme" ToolTip="Zet je vorige taakbalk en achtergronden terug"/>
+            </StackPanel>
+            <Grid x:Name="HeroBar" VerticalAlignment="Bottom" Height="60"/>
+          </Grid>
+          <StackPanel x:Name="ThemeTiles"/>
         </StackPanel>
 
         <StackPanel x:Name="PageBar" Visibility="Collapsed">
           <TextBlock Style="{StaticResource H1}" Text="Taakbalk"/>
-          <Border CornerRadius="10" ClipToBounds="True" Height="150" Margin="0,0,0,12"><Border.Background><ImageBrush x:Name="PreviewBack" Stretch="UniformToFill" AlignmentY="Bottom"/></Border.Background>
+          <Border CornerRadius="12" Height="190" Margin="0,0,0,16"><Border.Background><ImageBrush x:Name="PreviewBack" Stretch="UniformToFill" AlignmentY="Bottom"/></Border.Background>
             <Grid x:Name="PreviewHost" VerticalAlignment="Bottom" Height="60"/></Border>
           <Border x:Name="StatusCard" Style="{StaticResource Card}" Visibility="Collapsed"><DockPanel><Button x:Name="RetryButton" DockPanel.Dock="Right" Content="Opnieuw proberen" Click="RetryModule" Visibility="Collapsed"/><TextBlock x:Name="StatusText" VerticalAlignment="Center"/></DockPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Style="{StaticResource H2}" Text="Plaats van de iconen" Margin="0,0,0,10"/>
+            <TextBlock Style="{StaticResource H2}" Text="Plaats van de iconen" Margin="0,0,0,14"/>
             <WrapPanel x:Name="AlignChoices"><RadioButton Tag="Left" Content="Links" Click="AlignClick"/><RadioButton Tag="Center" Content="Midden" Click="AlignClick"/><RadioButton Tag="Right" Content="Rechts" Click="AlignClick"/></WrapPanel>
             <TextBlock x:Name="AlignNote" Style="{StaticResource Note}" Text="Bij Rechts blijft het startmenu zelf in het midden openen."/>
           </StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Style="{StaticResource H2}" Text="Uiterlijk" Margin="0,0,0,10"/>
-            <WrapPanel x:Name="ModeChoices"><RadioButton Tag="Normal" Content="Standaard" Click="ModeClick"/><RadioButton Tag="Color" Content="Doorzichtig of kleur" Click="ModeClick"/><RadioButton Tag="Acrylic" Content="Matglas" Click="ModeClick"/><RadioButton x:Name="GradientChoice" Tag="Gradient" Content="Kleurverloop" Click="ModeClick"/><RadioButton x:Name="VerticalChoice" Tag="Vertical" Content="Van boven naar onder" Click="ModeClick"/><RadioButton x:Name="CenterChoice" Tag="Center" Content="Gloed in het midden" Click="ModeClick"/><RadioButton x:Name="StripesChoice" Tag="Stripes" Content="Zuurstok" Click="ModeClick"/><RadioButton x:Name="RainbowChoice" Tag="Rainbow" Content="Regenboog" Click="ModeClick"/></WrapPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Uiterlijk" Margin="0,0,0,14"/>
+            <WrapPanel x:Name="ModeChoices" Margin="-4,0,-20,0"><RadioButton Tag="Normal" Content="Standaard" Click="ModeClick"/><RadioButton Tag="Color" Content="Doorzichtig of kleur" Click="ModeClick"/><RadioButton Tag="Acrylic" Content="Matglas" Click="ModeClick"/><RadioButton x:Name="GradientChoice" Tag="Gradient" Content="Kleurverloop" Click="ModeClick"/><RadioButton x:Name="VerticalChoice" Tag="Vertical" Content="Van boven naar onder" Click="ModeClick"/><RadioButton x:Name="CenterChoice" Tag="Center" Content="Gloed in het midden" Click="ModeClick"/><RadioButton x:Name="StripesChoice" Tag="Stripes" Content="Zuurstok" Click="ModeClick"/><RadioButton x:Name="RainbowChoice" Tag="Rainbow" Content="Regenboog" Click="ModeClick"/></WrapPanel>
             <StackPanel x:Name="ColorOptions" Margin="0,8,0,0">
-              <DockPanel><TextBlock x:Name="OpacityValue" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center"/><TextBlock x:Name="OpacityLabel" Text="Dekking" Width="120" VerticalAlignment="Center"/><Slider x:Name="OpacitySlider" AutomationProperties.Name="Dekking" Maximum="100" LargeChange="10" SmallChange="1" ValueChanged="OpacityChanged"/></DockPanel>
-              <TextBlock Style="{StaticResource Note}" Text="0% is helemaal doorzichtig." Margin="120,0,0,12"/>
-              <DockPanel x:Name="Color1Row" Margin="0,0,0,8"><TextBlock x:Name="Color1Label" Text="Kleur" Width="120" VerticalAlignment="Center"/><WrapPanel x:Name="Swatches1"/></DockPanel>
-              <DockPanel x:Name="Color2Row"><TextBlock Text="Tweede kleur" Width="120" VerticalAlignment="Center"/><WrapPanel x:Name="Swatches2"/></DockPanel>
-              <CheckBox x:Name="HideLineCheck" Content="Dun randje boven de taakbalk verbergen" Margin="0,12,0,0" Click="HideLineClick"/>
+              <DockPanel><TextBlock x:Name="OpacityValue" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center"/><TextBlock x:Name="OpacityLabel" Text="Dekking" Width="130" VerticalAlignment="Center"/><Slider x:Name="OpacitySlider" AutomationProperties.Name="Dekking" Maximum="100" LargeChange="10" SmallChange="1" ValueChanged="OpacityChanged"/></DockPanel>
+              <TextBlock Style="{StaticResource Note}" Text="0% is helemaal doorzichtig." Margin="130,0,0,14"/>
+              <DockPanel x:Name="Color1Row" Margin="0,0,0,8"><TextBlock x:Name="Color1Label" Text="Kleur" Width="130" VerticalAlignment="Center"/><WrapPanel x:Name="Swatches1"/></DockPanel>
+              <DockPanel x:Name="Color2Row"><TextBlock Text="Tweede kleur" Width="130" VerticalAlignment="Center"/><WrapPanel x:Name="Swatches2"/></DockPanel>
+              <CheckBox x:Name="HideLineCheck" Content="Dun randje boven de taakbalk verbergen" Margin="0,16,0,0" Click="HideLineClick"/>
               <CheckBox x:Name="StartCheck" Content="Startmenu kleurt mee" Margin="0,12,0,0" Click="StartClick"/>
             </StackPanel>
           </StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Style="{StaticResource H2}" Text="Versiering" Margin="0,0,0,10"/>
-            <WrapPanel x:Name="DecorChoices"><RadioButton Tag="None" Content="Geen" Click="DecorClick"/><RadioButton Tag="Christmas" Content="Kerstlampjes" Click="DecorClick"/><RadioButton Tag="Winter" Content="Sneeuw" Click="DecorClick"/><RadioButton Tag="NewYear" Content="Gouden confetti" Click="DecorClick"/><RadioButton Tag="Halloween" Content="Griezellampjes" Click="DecorClick"/><RadioButton Tag="Blossom" Content="Bloesem" Click="DecorClick"/><RadioButton Tag="Leaves" Content="Herfstblaadjes" Click="DecorClick"/><RadioButton Tag="Hearts" Content="Hartjes" Click="DecorClick"/><RadioButton Tag="Bubbles" Content="Belletjes" Click="DecorClick"/><RadioButton Tag="Rain" Content="Regen" Click="DecorClick"/><RadioButton Tag="Party" Content="Slingers" Click="DecorClick"/><RadioButton Tag="Twinkle" Content="Sterretjes" Click="DecorClick"/><RadioButton Tag="Neon" Content="Neonlijn" Click="DecorClick"/></WrapPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Versiering" Margin="0,0,0,14"/>
+            <WrapPanel x:Name="DecorChoices" Margin="-4,0,-20,0"><RadioButton Tag="None" Content="Geen" Click="DecorClick"/><RadioButton Tag="Christmas" Content="Kerstlampjes" Click="DecorClick"/><RadioButton Tag="Winter" Content="Sneeuw" Click="DecorClick"/><RadioButton Tag="NewYear" Content="Gouden confetti" Click="DecorClick"/><RadioButton Tag="Halloween" Content="Griezellampjes" Click="DecorClick"/><RadioButton Tag="Blossom" Content="Bloesem" Click="DecorClick"/><RadioButton Tag="Leaves" Content="Herfstblaadjes" Click="DecorClick"/><RadioButton Tag="Hearts" Content="Hartjes" Click="DecorClick"/><RadioButton Tag="Bubbles" Content="Belletjes" Click="DecorClick"/><RadioButton Tag="Rain" Content="Regen" Click="DecorClick"/><RadioButton Tag="Party" Content="Slingers" Click="DecorClick"/><RadioButton Tag="Twinkle" Content="Sterretjes" Click="DecorClick"/><RadioButton Tag="Neon" Content="Neonlijn" Click="DecorClick"/></WrapPanel>
             <TextBlock Style="{StaticResource Note}" Text="Je klikt er gewoon doorheen. Bij een spel of video op volledig scherm verdwijnt de versiering vanzelf."/>
           </StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Style="{StaticResource H2}" Text="Huisdier" Margin="0,0,0,10"/>
-            <WrapPanel x:Name="PetChoices"><RadioButton Tag="None" Content="Geen" Click="PetClick"/><RadioButton Tag="Cat" Content="Kat" Click="PetClick"/><RadioButton Tag="Dog" Content="Hond" Click="PetClick"/><RadioButton Tag="Duck" Content="Eend" Click="PetClick"/><RadioButton Tag="Penguin" Content="Pinguïn" Click="PetClick"/><RadioButton Tag="Ghost" Content="Spookje" Click="PetClick"/></WrapPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Huisdier" Margin="0,0,0,14"/>
+            <WrapPanel x:Name="PetChoices" Margin="-4,0,-20,0"><RadioButton Tag="None" Content="Geen" Click="PetClick"/><RadioButton Tag="Cat" Content="Kat" Click="PetClick"/><RadioButton Tag="Dog" Content="Hond" Click="PetClick"/><RadioButton Tag="Duck" Content="Eend" Click="PetClick"/><RadioButton Tag="Penguin" Content="Pinguïn" Click="PetClick"/><RadioButton Tag="Ghost" Content="Spookje" Click="PetClick"/></WrapPanel>
             <TextBlock Style="{StaticResource Note}" Text="Wandelt over de rand van de taakbalk op je hoofdscherm en gaat af en toe zitten. Blijft bij je als je van thema wisselt."/>
           </StackPanel></Border>
         </StackPanel>
 
         <StackPanel x:Name="PageWall" Visibility="Collapsed">
           <TextBlock Style="{StaticResource H1}" Text="Achtergronden"/>
-          <TextBlock Text="Klik op een scherm en kies er een achtergrond voor." Margin="0,-12,0,14" Foreground="{StaticResource Soft}"/>
+          <TextBlock Text="Klik op een scherm en kies er een achtergrond voor." Margin="0,-12,0,14" Foreground="{DynamicResource Soft}"/>
           <Border Style="{StaticResource Card}" Height="250"><Canvas x:Name="ScreenMap" SizeChanged="MapResized"/></Border>
           <Border x:Name="LiveErrorCard" Style="{StaticResource Card}" Visibility="Collapsed"><TextBlock x:Name="LiveError"/></Border>
           <Border Style="{StaticResource Card}"><StackPanel>
@@ -69,10 +74,10 @@
             <TextBlock x:Name="ChosenNow" Style="{StaticResource Note}" Margin="0,3,0,14"/>
             <WrapPanel><Button Content="Foto kiezen…" Click="PickPhoto" Margin="0,0,8,8"/><Button Content="Video of gif kiezen…" Click="PickVideo" Margin="0,0,8,8"/><Button x:Name="StopLive" Content="Live achtergrond stoppen" Click="StopLiveClick" Margin="0,0,8,8"/><Button x:Name="CopyToAll" Content="Ook op de andere schermen" Click="CopyToAllClick" Margin="0,0,8,8"/></WrapPanel>
             <TextBlock Style="{StaticResource H2}" Text="Ingebouwde live achtergronden" Margin="0,12,0,10"/>
-            <WrapPanel x:Name="SceneTiles"/>
+            <WrapPanel x:Name="SceneTiles" Margin="-4,0,-20,0"/>
           </StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Style="{StaticResource H2}" Text="Zo past een foto op je scherm" Margin="0,0,0,10"/>
+            <TextBlock Style="{StaticResource H2}" Text="Zo past een foto op je scherm" Margin="0,0,0,14"/>
             <WrapPanel x:Name="FitChoices"><RadioButton Tag="4" Content="Vullen" Click="FitClick"/><RadioButton Tag="3" Content="Passend" Click="FitClick"/><RadioButton Tag="2" Content="Uitrekken" Click="FitClick"/><RadioButton Tag="0" Content="Midden" Click="FitClick"/><RadioButton Tag="1" Content="Tegels" Click="FitClick"/></WrapPanel>
             <TextBlock Style="{StaticResource Note}" Text="Windows gebruikt deze keuze voor alle schermen samen."/>
             <CheckBox x:Name="PauseCheck" Margin="0,16,0,0" Click="PauseClick" Content="Pauzeren als je het bureaublad niet ziet of een spel speelt"/>
@@ -84,14 +89,15 @@
 
         <StackPanel x:Name="PageFiles" Visibility="Collapsed">
           <TextBlock Style="{StaticResource H1}" Text="Verkenner"/>
-          <Border x:Name="FilesPreview" CornerRadius="10" Height="170" Margin="0,0,0,12" Background="{StaticResource Raised}"/>
+          <Border x:Name="FilesPreview" CornerRadius="12" Height="190" Margin="0,0,0,16"/>
           <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Style="{StaticResource H2}" Text="Vensters" Margin="0,0,0,12"/>
+            <TextBlock Style="{StaticResource H2}" Text="Vensters" Margin="0,0,0,14"/>
             <StackPanel x:Name="FrameOptions">
               <CheckBox x:Name="TintCheck" Content="Rand en titelbalk kleuren" Click="TintClick"/>
               <StackPanel x:Name="TintOptions" Margin="0,14,0,0">
                 <CheckBox x:Name="FollowCheck" Content="Dezelfde kleur als de taakbalk" Click="FollowClick"/>
-                <DockPanel x:Name="FrameColorRow" Margin="0,14,0,0"><TextBlock Text="Kleur" Width="120" VerticalAlignment="Center"/><WrapPanel x:Name="SwatchesFiles"/></DockPanel>
+                <CheckBox x:Name="ThroughCheck" Content="Kleur laten doorlopen achter de adresbalk" Margin="0,14,0,0" Click="ThroughClick"/>
+                <DockPanel x:Name="FrameColorRow" Margin="0,14,0,0"><TextBlock Text="Kleur" Width="130" VerticalAlignment="Center"/><WrapPanel x:Name="SwatchesFiles"/></DockPanel>
                 <TextBlock Style="{StaticResource Note}" Text="De titelbalk krijgt een zachtere tint, zodat de tekst op de tabbladen leesbaar blijft."/>
               </StackPanel>
               <TextBlock Style="{StaticResource H2}" Text="Hoeken" Margin="0,18,0,10"/>
@@ -105,17 +111,17 @@
             <WrapPanel x:Name="FolderTiles"/>
             <StackPanel x:Name="FolderList"/>
           </StackPanel></Border>
-          <Border Style="{StaticResource Card}"><StackPanel x:Name="FilesOptions"><TextBlock Style="{StaticResource H2}" Text="Weergave" Margin="0,0,0,12"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel x:Name="FilesOptions"><TextBlock Style="{StaticResource H2}" Text="Weergave" Margin="0,0,0,14"/></StackPanel></Border>
         </StackPanel>
 
         <StackPanel x:Name="PageMore" Visibility="Collapsed">
           <TextBlock Style="{StaticResource H1}" Text="Meer"/>
           <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Style="{StaticResource H2}" Text="Bureaustijl" Margin="0,0,0,12"/>
+            <TextBlock Style="{StaticResource H2}" Text="Bureaustijl" Margin="0,0,0,14"/>
             <CheckBox x:Name="AutoStartCheck" Content="Meestarten met Windows" Click="AutoStartClick"/>
             <TextBlock Style="{StaticResource Note}" Text="Nodig om je stijl na het herstarten te houden. Het programma werkt daarna op de achtergrond, naast de klok."/>
           </StackPanel></Border>
-          <Border Style="{StaticResource Card}"><StackPanel x:Name="WindowsOptions"><TextBlock Style="{StaticResource H2}" Text="Windows" Margin="0,0,0,12"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel x:Name="WindowsOptions"><TextBlock Style="{StaticResource H2}" Text="Windows" Margin="0,0,0,14"/></StackPanel></Border>
           <Border Style="{StaticResource Card}"><DockPanel><Button DockPanel.Dock="Right" Content="Alles herstellen" Click="RestoreClick" VerticalAlignment="Center"/>
             <StackPanel Margin="0,0,16,0"><TextBlock Style="{StaticResource H2}" Text="Terug naar hoe het was"/><TextBlock Style="{StaticResource Note}" Text="Zet de taakbalk, achtergronden, mapkleuren en Windows-instellingen terug zoals ze waren voordat je Bureaustijl gebruikte."/></StackPanel></DockPanel></Border>
           <Border Style="{StaticResource Card}"><DockPanel><Button DockPanel.Dock="Right" Content="Afsluiten" Click="QuitClick" VerticalAlignment="Center"/>

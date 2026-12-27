@@ -56,6 +56,7 @@ namespace Bureaustijl
         [DataMember] public bool FollowBar = true; // dezelfde kleur als de taakbalk
         [DataMember] public uint Color = 0xFF1D4ED8;
         [DataMember] public Corners Corners;
+        [DataMember] public bool ShortTint;        // alleen het bovenste stuk kleuren
     }
 
     /// <summary>Hoe een map eruitzag voordat hij een kleur kreeg.</summary>

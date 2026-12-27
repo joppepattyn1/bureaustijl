@@ -26,6 +26,8 @@ namespace Bureaustijl
             Settings.Current.Folders[@"C:\Users\voorbeeld\Documenten\Foto's"] = new FolderBackup { Color = 0xFFF0709F };
             var window = new MainWindow { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
             window.Show();
+            double tall = double.TryParse(Environment.GetEnvironmentVariable("HOOG"), out double h) ? h : 820;
+            window.Height = tall;
             for (int i = 0; i < 5; i++)
             {
                 window.OpenPage(i);

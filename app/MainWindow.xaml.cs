@@ -20,12 +20,12 @@ namespace Bureaustijl
 {
     public partial class MainWindow : Window
     {
-        static readonly uint[] Palette = { 0xFF000000, 0xFFFFFFFF, 0xFF14533B, 0xFFB3202A, 0xFF0C2A3A, 0xFF1D4ED8, 0xFF6D28D9, 0xFFE0407F, 0xFFF9A8C4, 0xFFD97706, 0xFFF2C230, 0xFF1C8DBB };
+        static readonly uint[] Presets = { 0xFF000000, 0xFFFFFFFF, 0xFF14533B, 0xFFB3202A, 0xFF0C2A3A, 0xFF1D4ED8, 0xFF6D28D9, 0xFFE0407F, 0xFFF9A8C4, 0xFFD97706, 0xFFF2C230, 0xFF1C8DBB };
         static readonly Dictionary<string, BitmapSource> Thumbs = new Dictionary<string, BitmapSource>();
         readonly DispatcherTimer applyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         List<Screen> screens = new List<Screen>();
         string chosen;
-        bool loading = true;
+        bool loading = true, light = Palette.Light;
 
         static Settings S => Settings.Current;
         static BarSettings Bar => S.Look.Bar;
@@ -41,6 +41,7 @@ namespace Bureaustijl
             {
                 DarkTitleBar(this);
             };
+            Activated += (s, e) => { if (light != Palette.Light) Recolor(); };
             if (!Native.IsWindows11)
             {
                 AlignChoices.IsEnabled = GradientChoice.IsEnabled = StripesChoice.IsEnabled = VerticalChoice.IsEnabled = CenterChoice.IsEnabled = RainbowChoice.IsEnabled = false;
@@ -48,6 +49,7 @@ namespace Bureaustijl
             }
             FrameOptions.IsEnabled = Native.IsWindows11;
             FrameNote.Visibility = Show(!Native.IsWindows11);
+            DressChoices();
             BuildThemes();
             BuildScenes();
             BuildWindowsOptions();
@@ -61,9 +63,18 @@ namespace Bureaustijl
         internal static void DarkTitleBar(Window window)
         {
             var handle = new WindowInteropHelper(window).Handle;
-            int on = 1, color = 0x001C2010; // in de kleur van het venster (BGR)
+            var bg = ((SolidColorBrush)Application.Current.Resources["Bg"]).Color;
+            int on = Palette.Light ? 0 : 1, color = bg.B << 16 | bg.G << 8 | bg.R; // in de kleur van het venster
             Native.DwmSetWindowAttribute(handle, 20, ref on, 4);
             Native.DwmSetWindowAttribute(handle, 35, ref color, 4);
+        }
+
+        /// <summary>Windows is van licht naar donker gegaan of andersom.</summary>
+        void Recolor()
+        {
+            light = Palette.Light;
+            Refresh();
+            DarkTitleBar(this);
         }
 
         /// <summary>De voorbeeldplaatjes zijn alleen nodig zolang het venster open is.</summary>
@@ -99,11 +110,11 @@ namespace Bureaustijl
         void Refresh()
         {
             loading = true;
-            var theme = Theme.All.Find(t => t.Id == S.Theme);
-            ActiveTheme.Visibility = Show(theme != null);
-            ActiveThemeName.Text = theme == null ? "" : theme.Name + " staat aan";
+            Palette.Apply();
+            BuildHero();
+            BuildModePictures();
 
-            var align = Bar.Align != BarAlign.Unchanged ? Bar.Align : RegistryTweaks.Get(RegistryTweaks.Advanced, "TaskbarAl", 1) == 0 ? BarAlign.Left : BarAlign.Center;
+            var align = CurrentAlign;
             Check(AlignChoices, align.ToString());
             Check(ModeChoices, Bar.Mode.ToString());
             Check(DecorChoices, Bar.Decor.ToString());
@@ -125,6 +136,7 @@ namespace Bureaustijl
             PauseCheck.IsChecked = S.PauseWhenCovered;
             AutoStartCheck.IsChecked = RegistryTweaks.AutoStart;
             TintCheck.IsChecked = S.Explorer.Tint;
+            ThroughCheck.IsChecked = !S.Explorer.ShortTint;
             FollowCheck.IsChecked = S.Explorer.FollowBar;
             TintOptions.Visibility = Show(S.Explorer.Tint);
             FrameColorRow.Visibility = Show(!S.Explorer.FollowBar || Bar.Mode == BarMode.Normal);
@@ -133,6 +145,7 @@ namespace Bureaustijl
             BuildFilesPreview();
             BuildFolderList();
             BuildPreview(align);
+            foreach (var tile in themeTiles) tile.IsChecked = (string)tile.Tag == S.Theme;
             DrawMap();
             ShowChosen();
             ShowStatus();
@@ -155,7 +168,7 @@ namespace Bureaustijl
 
         static Button Tile(UIElement content, string name, Action click)
         {
-            var b = new Button { Content = content, Padding = new Thickness(0), Margin = new Thickness(0, 0, 12, 12), HorizontalContentAlignment = HorizontalAlignment.Left };
+            var b = new Button { Content = content, Style = (Style)Application.Current.FindResource("Bare"), Margin = new Thickness(0, 0, 12, 12) };
             AutomationProperties.SetName(b, name);
             b.Click += (s, e) => click();
             return b;
@@ -163,21 +176,102 @@ namespace Bureaustijl
 
         // ---------- thema's ----------
 
+        static readonly (string Title, string[] Ids)[] ThemeGroups =
+        {
+            ("Feestdagen", new[] { "kerst", "zuurstok", "oudennieuw", "valentijn", "feest", "halloween" }),
+            ("Natuur en seizoenen", new[] { "lente", "strand", "oceaan", "herfst", "winter", "vuurvliegjes" }),
+            ("Nacht en neon", new[] { "regen", "neon", "synthwave", "ruimte" }),
+        };
+        readonly List<RadioButton> themeTiles = new List<RadioButton>();
+
         void BuildThemes()
         {
-            foreach (var theme in Theme.All)
+            foreach (var (title, ids) in ThemeGroups)
             {
-                var picture = new Grid { Height = 138, Background = new ImageBrush(Thumb(theme.Scene)) { Stretch = Stretch.UniformToFill } };
-                var bar = MiniBar(theme.Bar, BarAlign.Center, 0.62);
-                bar.VerticalAlignment = VerticalAlignment.Bottom;
-                picture.Children.Add(bar);
-                var box = new StackPanel { Width = 244 };
-                box.Children.Add(picture);
-                box.Children.Add(new TextBlock { Text = theme.Name, FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(14, 12, 14, 0) });
-                box.Children.Add(new TextBlock { Text = theme.Text, Style = (Style)FindResource("Note"), Margin = new Thickness(14, 3, 14, 14), Height = 36 });
-                var border = new Border { CornerRadius = new CornerRadius(7), Child = box };
-                box.SizeChanged += (s, e) => box.Clip = new RectangleGeometry(new Rect(e.NewSize), 7, 7);
-                ThemeTiles.Children.Add(Tile(border, "Thema " + theme.Name, () => { theme.Use(); Changed(); }));
+                ThemeTiles.Children.Add(new TextBlock { Text = title, Style = (Style)FindResource("H2"), Margin = new Thickness(0, 0, 0, 10) });
+                var row = new WrapPanel { Margin = new Thickness(-4, 0, -20, 14) };
+                foreach (var id in ids)
+                {
+                    var theme = Theme.All.Find(t => t.Id == id);
+                    var picture = Rounded(new Grid { Width = 281, Height = 158, Background = new ImageBrush(Thumb(theme.Scene)) { Stretch = Stretch.UniformToFill } }, 7);
+                    var bar = MiniBar(theme.Bar, BarAlign.Center, 0.62);
+                    bar.VerticalAlignment = VerticalAlignment.Bottom;
+                    picture.Children.Add(bar);
+                    var tile = PictureChoice(new RadioButton { Tag = id, GroupName = "thema", ToolTip = theme.Text }, theme.Name, picture);
+                    tile.FontSize = 14;
+                    tile.Click += (s, e) => { theme.Use(); Changed(); };
+                    themeTiles.Add(tile);
+                    row.Children.Add(tile);
+                }
+                ThemeTiles.Children.Add(row);
+            }
+        }
+
+        /// <summary>Bovenaan staat hoe je bureaublad er nu uitziet.</summary>
+        void BuildHero()
+        {
+            var theme = Theme.All.Find(t => t.Id == S.Theme);
+            HeroName.Text = theme?.Name ?? "Je eigen stijl";
+            HeroText.Text = theme != null ? theme.Text + "." : "Kies hieronder een thema. Stop je ermee, dan komt je eigen stijl terug.";
+            HeroStop.Visibility = Show(theme != null);
+            var main = screens.Find(x => x.Primary) ?? screens.FirstOrDefault();
+            HeroPicture.Background = theme != null ? new ImageBrush(Thumb(theme.Scene)) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom } : main != null ? PreviewOf(main) : (Brush)FindResource("Raised");
+            HeroBar.Children.Clear();
+            HeroBar.Children.Add(Rounded(MiniBar(Bar, CurrentAlign, 1), 12, true));
+        }
+
+        static BarAlign CurrentAlign => Bar.Align != BarAlign.Unchanged ? Bar.Align : RegistryTweaks.Get(RegistryTweaks.Advanced, "TaskbarAl", 1) == 0 ? BarAlign.Left : BarAlign.Center;
+
+        /// <summary>Snijdt de hoeken af; met onlyBottom alleen de onderste, en mag er bovenuit getekend worden.</summary>
+        static T Rounded<T>(T element, double radius, bool onlyBottom = false) where T : FrameworkElement
+        {
+            element.SizeChanged += (s, e) => element.Clip = new RectangleGeometry(new Rect(0, onlyBottom ? -60 : 0, e.NewSize.Width, e.NewSize.Height + (onlyBottom ? 60 : 0)), radius, radius);
+            return element;
+        }
+
+        RadioButton PictureChoice(RadioButton choice, string name, UIElement picture)
+        {
+            choice.Style = (Style)FindResource("Picture");
+            AutomationProperties.SetName(choice, name);
+            choice.Content = picture;
+            return choice;
+        }
+
+        /// <summary>Geeft de keuzes voor versiering en huisdier een plaatje in plaats van alleen een woord.</summary>
+        void DressChoices()
+        {
+            var desk = new SolidColorBrush(Color.FromRgb(0x7D, 0x93, 0xB2));
+            var bar = new SolidColorBrush(Color.FromRgb(0x2A, 0x30, 0x3C));
+            foreach (RadioButton choice in DecorChoices.Children)
+            {
+                var picture = Rounded(new Grid { Width = 152, Height = 56, Background = desk }, 7);
+                picture.Children.Add(new Border { Background = bar, Margin = new Thickness(0, 12, 0, 0) });
+                var decor = (Decor)Enum.Parse(typeof(Decor), (string)choice.Tag);
+                if (decor != Decor.None) picture.Children.Add(new DecorView(decor));
+                PictureChoice(choice, (string)choice.Content, picture);
+            }
+            foreach (RadioButton choice in PetChoices.Children)
+            {
+                var picture = Rounded(new Grid { Width = 124, Height = 76, Background = desk }, 7);
+                picture.Children.Add(new Border { Background = bar, Height = 20, VerticalAlignment = VerticalAlignment.Bottom });
+                var pet = (Pet)Enum.Parse(typeof(Pet), (string)choice.Tag);
+                if (pet != Pet.None) picture.Children.Add(new PetView(pet, new PetWalk(pet)) { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 19), LayoutTransform = new ScaleTransform(1.35, 1.35) });
+                PictureChoice(choice, (string)choice.Content, picture);
+            }
+            foreach (RadioButton choice in ModeChoices.Children) PictureChoice(choice, (string)choice.Content, null);
+        }
+
+        /// <summary>De kleurstijlen tonen je eigen kleuren.</summary>
+        void BuildModePictures()
+        {
+            foreach (RadioButton choice in ModeChoices.Children)
+            {
+                var sample = Bar.Clone();
+                sample.Mode = (BarMode)Enum.Parse(typeof(BarMode), (string)choice.Tag);
+                if (sample.Mode >= BarMode.Gradient) sample.Opacity = Math.Max(sample.Opacity, 60);
+                var picture = Rounded(new Grid { Width = 195, Height = 60, Background = new ImageBrush(Thumb("noorderlicht")) { Stretch = Stretch.UniformToFill } }, 7);
+                picture.Children.Add(new Border { Background = BarBrush(sample), Height = 34, VerticalAlignment = VerticalAlignment.Bottom });
+                choice.Content = picture;
             }
         }
 
@@ -203,12 +297,11 @@ namespace Bureaustijl
         void BuildSwatches(Panel panel, uint current, Action<uint> set)
         {
             panel.Children.Clear();
-            foreach (var c in Palette.Contains(current) ? Palette : Palette.Concat(new[] { current }).ToArray())
+            foreach (var c in Presets.Contains(current) ? Presets : Presets.Concat(new[] { current }).ToArray())
             {
                 var dot = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = new SolidColorBrush(ToColor(c)), BorderThickness = new Thickness(c == current ? 3 : 1), BorderBrush = (Brush)FindResource(c == current ? "Accent" : "Line") };
                 var b = Tile(dot, "Kleur " + (c & 0xFFFFFF).ToString("X6"), () => { set(c); Changed(); });
                 b.Margin = new Thickness(0, 0, 8, 4);
-                b.Background = Brushes.Transparent;
                 panel.Children.Add(b);
             }
             var other = new Button { Content = "Andere kleur…", Padding = new Thickness(12, 4, 12, 4), FontSize = 13, Margin = new Thickness(0, 0, 0, 4) };
@@ -227,7 +320,7 @@ namespace Bureaustijl
             PreviewHost.Children.Clear();
             var bar = MiniBar(Bar, align, 1);
             bar.VerticalAlignment = VerticalAlignment.Bottom;
-            PreviewHost.Children.Add(bar);
+            PreviewHost.Children.Add(Rounded(bar, 12, true));
         }
 
         static readonly uint[] Rainbow = { 0xFFE5484D, 0xFFF08A24, 0xFFF2C230, 0xFF3FAE5A, 0xFF2F7FE0, 0xFF8A4FD3 }; // ook in tap.cpp
@@ -239,8 +332,7 @@ namespace Bureaustijl
             return b;
         }
 
-        /// <summary>Nagetekende taakbalk voor de voorbeelden.</summary>
-        static Grid MiniBar(BarSettings bar, BarAlign align, double scale)
+        static Brush BarBrush(BarSettings bar)
         {
             Brush back;
             Color With(uint c, double extra = 0) { var x = ToColor(c); x.A = (byte)Math.Min(255, bar.Opacity * 2.55 + extra); return x; }
@@ -258,6 +350,13 @@ namespace Bureaustijl
                     break;
                 default: back = new SolidColorBrush(With(bar.Color)); break;
             }
+            return back;
+        }
+
+        /// <summary>Nagetekende taakbalk voor de voorbeelden.</summary>
+        static Grid MiniBar(BarSettings bar, BarAlign align, double scale)
+        {
+            var back = BarBrush(bar);
             var root = new Grid { Height = 60 };
             root.Children.Add(new Border { Background = back, Margin = new Thickness(0, 12, 0, 0) });
             var icons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 12, align == BarAlign.Right ? 86 : 10, 0), HorizontalAlignment = align == BarAlign.Left ? HorizontalAlignment.Left : align == BarAlign.Right ? HorizontalAlignment.Right : HorizontalAlignment.Center };
@@ -347,7 +446,6 @@ namespace Bureaustijl
                 picture.Width = Math.Max(20, screen.Bounds.Width * k - 6); picture.Height = Math.Max(20, screen.Bounds.Height * k - 6);
                 var b = Tile(picture, "Scherm " + screen.Number, () => { chosen = screen.Key; DrawMap(); ShowChosen(); });
                 b.Margin = new Thickness(0);
-                b.Background = Brushes.Transparent;
                 Canvas.SetLeft(b, dx + (screen.Bounds.Left - left) * k + 3); Canvas.SetTop(b, dy + (screen.Bounds.Top - top) * k + 3);
                 ScreenMap.Children.Add(b);
             }
@@ -379,6 +477,7 @@ namespace Bureaustijl
             ChosenScreen.Text = $"Scherm {screen.Number}" + (screen.Primary ? " (hoofdscherm)" : "");
             var live = S.LiveFor(screen.Key);
             StopLive.Visibility = Show(live.Kind != LiveKind.None);
+            Check(SceneTiles, live.Kind == LiveKind.Scene ? live.Source : null);
             var photo = StaticWallpaper.Get(screen);
             ChosenNow.Text = $"{screen.Bounds.Width} × {screen.Bounds.Height}. Nu: " + (live.Kind == LiveKind.Scene ? "live, " + Scene.All.First(x => x.Id == live.Source).Name
                 : live.Kind == LiveKind.Video ? "video, " + Path.GetFileName(live.Source)
@@ -389,10 +488,9 @@ namespace Bureaustijl
         {
             foreach (var (id, name) in Scene.All)
             {
-                var box = new StackPanel { Width = 180 };
-                box.Children.Add(new Border { Height = 101, CornerRadius = new CornerRadius(7, 7, 0, 0), Background = new ImageBrush(Thumb(id)) { Stretch = Stretch.UniformToFill } });
-                box.Children.Add(new TextBlock { Text = name, Margin = new Thickness(12, 8, 12, 10) });
-                SceneTiles.Children.Add(Tile(box, "Live achtergrond " + name, () => SetLive(LiveKind.Scene, id)));
+                var tile = PictureChoice(new RadioButton { Tag = id, GroupName = "live" }, name, new Border { Width = 195, Height = 110, CornerRadius = new CornerRadius(7), Background = new ImageBrush(Thumb(id)) { Stretch = Stretch.UniformToFill } });
+                tile.Click += (s, e) => SetLive(LiveKind.Scene, id);
+                SceneTiles.Children.Add(tile);
             }
         }
 
@@ -455,9 +553,12 @@ namespace Bureaustijl
 
         void TintClick(object s, RoutedEventArgs e) { S.Explorer.Tint = TintCheck.IsChecked == true; Changed(); }
         void FollowClick(object s, RoutedEventArgs e) { S.Explorer.FollowBar = FollowCheck.IsChecked == true; Changed(); }
+        void ThroughClick(object s, RoutedEventArgs e) { S.Explorer.ShortTint = ThroughCheck.IsChecked != true; Changed(); }
         void CornerClick(object s, RoutedEventArgs e) { S.Explorer.Corners = TagOf<Corners>(s); Changed(); }
 
         static Image FolderPicture(uint color, double size) => new Image { Source = new DrawingImage(FolderColors.Picture(color)), Width = size, Height = size };
+
+        static Color Blend(Color a, Color b, double part) => Color.FromRgb((byte)(a.R + (b.R - a.R) * part), (byte)(a.G + (b.G - a.G) * part), (byte)(a.B + (b.B - a.B) * part));
 
         /// <summary>Nagetekend venster van Verkenner.</summary>
         void BuildFilesPreview()
@@ -469,7 +570,10 @@ namespace Bureaustijl
             var edge = new SolidColorBrush(tint ? ToColor(ExplorerStyle.Color) : Color.FromRgb(0x77, 0x77, 0x77));
             double r = S.Explorer.Corners == Corners.Square ? 0 : S.Explorer.Corners == Corners.Small ? 4 : 8;
 
-            var tab = new Border { Background = page, CornerRadius = new CornerRadius(Math.Min(r, 6), Math.Min(r, 6), 0, 0), Padding = new Thickness(12, 5, 40, 5), Margin = new Thickness(10, 7, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Child = new TextBlock { Text = "Documenten", Foreground = ink, FontSize = 13 } };
+            // De adresbalk is een halfdoorzichtig laagje: loopt de kleur door, dan schemert die erdoorheen.
+            var plain = light ? Color.FromRgb(0xF7, 0xF7, 0xF7) : Color.FromRgb(0x2C, 0x2C, 0x2C);
+            var strip = new SolidColorBrush(tint && !S.Explorer.ShortTint ? Blend(title.Color, plain, light ? 0.7 : 0.6) : plain);
+            var tab = new Border { Background = strip, CornerRadius = new CornerRadius(Math.Min(r, 6), Math.Min(r, 6), 0, 0), Padding = new Thickness(12, 5, 40, 5), Margin = new Thickness(10, 7, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Child = new TextBlock { Text = "Documenten", Foreground = ink, FontSize = 13 } };
             var bar = new DockPanel { Background = title, Height = 36 };
             var buttons = new TextBlock { Text = "–   □   ✕", Foreground = ink, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
             DockPanel.SetDock(buttons, Dock.Right);
@@ -486,9 +590,13 @@ namespace Bureaustijl
             var inside = new DockPanel { Background = page };
             DockPanel.SetDock(bar, Dock.Top);
             inside.Children.Add(bar);
+            var address = new Border { Background = strip, Height = 34, Padding = new Thickness(12, 5, 12, 5), Child = new Border { Background = page, CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 0, 0, 0), Child = new TextBlock { Text = "Deze pc  ›  Documenten", Foreground = ink, FontSize = 12, VerticalAlignment = VerticalAlignment.Center } } };
+            DockPanel.SetDock(address, Dock.Top);
+            inside.Children.Add(address);
             inside.Children.Add(folders);
+            FilesPreview.Background = new ImageBrush(Thumb(Theme.All.Find(t => t.Id == S.Theme)?.Scene ?? "noorderlicht")) { Stretch = Stretch.UniformToFill };
             inside.SizeChanged += (s, e) => inside.Clip = new RectangleGeometry(new Rect(e.NewSize), Math.Max(0, r - 1), Math.Max(0, r - 1));
-            FilesPreview.Child = new Border { Width = 470, Margin = new Thickness(0, 16, 0, 16), BorderBrush = edge, BorderThickness = new Thickness(tint ? 2 : 1), CornerRadius = new CornerRadius(r), Child = inside };
+            FilesPreview.Child = new Border { Width = 520, Margin = new Thickness(0, 16, 0, 0), BorderBrush = edge, BorderThickness = new Thickness(tint ? 2 : 1), CornerRadius = new CornerRadius(r), Child = inside };
         }
 
         void BuildFolderTiles()
@@ -550,7 +658,7 @@ namespace Bureaustijl
             Panel into = WindowsOptions;
             void Add(string text, Func<bool> get, Action<bool> set)
             {
-                var c = new CheckBox { Content = text, IsChecked = get(), Margin = new Thickness(0, 0, 0, 14) };
+                var c = new CheckBox { Content = text, IsChecked = get(), Margin = new Thickness(0, into.Children.Count > 1 ? 10 : 0, 0, 0) };
                 c.Click += (s, e) => { try { set(c.IsChecked == true); } catch (Exception x) { App.Log(x); c.IsChecked = get(); } };
                 into.Children.Add(c);
             }
@@ -561,6 +669,7 @@ namespace Bureaustijl
             {
                 RegistryTweaks.Set(RegistryTweaks.Personalize, "SystemUsesLightTheme", v ? 0 : 1);
                 RegistryTweaks.Set(RegistryTweaks.Personalize, "AppsUseLightTheme", v ? 0 : 1);
+                Recolor();
             });
             Add("Taakbalk automatisch verbergen", () => RegistryTweaks.AutoHideTaskbar, v => RegistryTweaks.AutoHideTaskbar = v);
             if (Native.IsWindows11) AddKey("Seconden tonen in de klok", RegistryTweaks.Advanced, "ShowSecondsInSystemClock", 0, 1, 0);
