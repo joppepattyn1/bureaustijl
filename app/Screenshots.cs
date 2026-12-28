@@ -17,6 +17,7 @@ namespace Bureaustijl
             Directory.CreateDirectory(folder);
             foreach (var (id, _) in Scene.All) Write(SceneView.Thumbnail(id, 1280, 720), Path.Combine(folder, "scene-" + id + ".png"));
             foreach (Decor decor in Enum.GetValues(typeof(Decor))) if (decor != Decor.None) Write(Strip(decor), Path.Combine(folder, "versiering-" + decor + ".png"));
+            foreach (var (id, _) in StillArt.All) File.Copy(Services.StillWallpaper.Make(id, 1366, 768), Path.Combine(folder, "vast-" + id + ".png"), true);
             Write(Pets(), Path.Combine(folder, "huisdieren.png"));
             Settings.Current.Look.Bar = Theme.All[0].Bar.Clone();
             Settings.Current.Look.Bar.Align = BarAlign.Right;
@@ -31,6 +32,7 @@ namespace Bureaustijl
             for (int i = 0; i < 5; i++)
             {
                 window.OpenPage(i);
+                if (i == 2) { var wait = new DispatcherFrame(); var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) }; timer.Tick += (s, e) => { timer.Stop(); wait.Continue = false; }; timer.Start(); Dispatcher.PushFrame(wait); }
                 window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
                 var root = (FrameworkElement)window.Content;
                 var page = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);

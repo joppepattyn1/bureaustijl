@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -51,6 +52,7 @@ namespace Bureaustijl
             FrameNote.Visibility = Show(!Native.IsWindows11);
             DressChoices();
             BuildThemes();
+            BuildStills();
             BuildScenes();
             BuildWindowsOptions();
             BuildFolderTiles();
@@ -98,6 +100,7 @@ namespace Bureaustijl
             PageFiles.Visibility = Show(NavFiles.IsChecked == true);
             PageMore.Visibility = Show(NavMore.IsChecked == true);
             Scroller.ScrollToTop();
+            if (NavWall.IsChecked == true) PaintStills();
         }
 
         public void OpenPage(int index) => new[] { NavThemes, NavBar, NavWall, NavFiles, NavMore }[index].IsChecked = true;
@@ -479,9 +482,60 @@ namespace Bureaustijl
             StopLive.Visibility = Show(live.Kind != LiveKind.None);
             Check(SceneTiles, live.Kind == LiveKind.Scene ? live.Source : null);
             var photo = StaticWallpaper.Get(screen);
+            var still = live.Kind == LiveKind.None ? StillWallpaper.IdOf(photo) : null;
+            Check(StillTiles, still);
             ChosenNow.Text = $"{screen.Bounds.Width} × {screen.Bounds.Height}. Nu: " + (live.Kind == LiveKind.Scene ? "live, " + Scene.All.First(x => x.Id == live.Source).Name
                 : live.Kind == LiveKind.Video ? "video, " + Path.GetFileName(live.Source)
+                : still != null ? "vast, " + StillArt.All.First(x => x.Id == still).Name
                 : string.IsNullOrEmpty(photo) ? "je gewone achtergrond" : "foto, " + Path.GetFileName(photo));
+        }
+
+        void BuildStills()
+        {
+            foreach (var (id, name) in StillArt.All)
+            {
+                var picture = new Border { Width = 195, Height = 110, CornerRadius = new CornerRadius(7), Background = (Brush)FindResource("Raised") };
+                var tile = PictureChoice(new RadioButton { Tag = id, GroupName = "vast" }, name, picture);
+                tile.Click += (s, e) => SetStill(id);
+                StillTiles.Children.Add(tile);
+                stillPictures.Add((id, picture));
+            }
+        }
+
+        readonly List<(string Id, Border Picture)> stillPictures = new List<(string, Border)>();
+
+        /// <summary>De voorbeelden worden pas getekend als je de pagina opent, zodat het programma vlot start.</summary>
+        async void PaintStills()
+        {
+            var todo = stillPictures.ToArray();
+            stillPictures.Clear();
+            foreach (var (id, picture) in todo)
+                try { picture.Background = new ImageBrush(await Task.Run(() => StillWallpaper.Picture(id, 585, 330))) { Stretch = Stretch.UniformToFill }; }
+                catch (Exception x) { App.Log(x); }
+        }
+
+        readonly Dictionary<string, int> requests = new Dictionary<string, int>(); // laatste keuze per scherm
+        int making;
+
+        int NewRequest(string screen) { requests.TryGetValue(screen, out int n); return requests[screen] = n + 1; }
+
+        async void SetStill(string id)
+        {
+            var screen = Chosen;
+            if (screen == null) return;
+            int request = NewRequest(screen.Key);
+            ChosenNow.Text = "De achtergrond wordt op maat gemaakt…";
+            making++;
+            try
+            {
+                var path = await Task.Run(() => StillWallpaper.Make(id, screen.Bounds.Width, screen.Bounds.Height));
+                if (request != requests[screen.Key]) return; // intussen is er iets anders gekozen
+                SetPhoto(screen, path);
+            }
+            catch (Exception x) { App.Log(x); ShowChosen(); MessageBox.Show(this, "Deze achtergrond kon niet worden gemaakt.\n\n" + x.Message, "Bureaustijl"); }
+            finally { making--; }
+            var used = screens.Select(StaticWallpaper.Get).ToList();
+            if (making == 0 && !used.Contains(null)) StillWallpaper.Clean(used);
         }
 
         void BuildScenes()
@@ -497,6 +551,7 @@ namespace Bureaustijl
         void SetLive(LiveKind kind, string source)
         {
             if (Chosen == null) return;
+            NewRequest(Chosen.Key);
             S.Look.Live[Chosen.Key] = new LiveSettings { Kind = kind, Source = source };
             Changed();
         }
@@ -514,7 +569,7 @@ namespace Bureaustijl
             var screen = Chosen;
             if (screen == null) return;
             var dialog = new OpenFileDialog { Title = "Kies een foto voor scherm " + screen.Number, Filter = "Foto's|*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.heic;*.tif;*.tiff;*.gif|Alle bestanden|*.*" };
-            if (dialog.ShowDialog(this) == true) SetPhoto(screen, dialog.FileName);
+            if (dialog.ShowDialog(this) == true) { NewRequest(screen.Key); SetPhoto(screen, dialog.FileName); }
         }
 
         void SetPhoto(Screen screen, string path)
@@ -528,16 +583,27 @@ namespace Bureaustijl
             catch (Exception x) { App.Log(x); MessageBox.Show(this, "Windows kon deze foto niet als achtergrond instellen.\n\n" + x.Message, "Bureaustijl"); }
         }
 
-        void CopyToAllClick(object s, RoutedEventArgs e)
+        async void CopyToAllClick(object s, RoutedEventArgs e)
         {
             var from = Chosen;
             var live = S.LiveFor(from.Key);
             var photo = StaticWallpaper.Get(from);
-            foreach (var screen in screens.Where(x => x != from))
+            var still = StillWallpaper.IdOf(photo);
+            making++;
+            foreach (var screen in screens.Where(x => x != from).ToList())
             {
+                int request = NewRequest(screen.Key);
                 if (live.Kind != LiveKind.None) S.Look.Live[screen.Key] = live.Clone();
+                else if (still != null)
+                    try
+                    {
+                        var path = await Task.Run(() => StillWallpaper.Make(still, screen.Bounds.Width, screen.Bounds.Height));
+                        if (request == requests[screen.Key]) SetPhoto(screen, path);
+                    }
+                    catch (Exception x) { App.Log(x); }
                 else if (!string.IsNullOrEmpty(photo)) SetPhoto(screen, photo);
             }
+            making--;
             Changed();
         }
 

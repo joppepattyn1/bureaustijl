@@ -8,7 +8,7 @@ Windows-programma om je taakbalk, achtergronden en Verkenner aan te passen.
 - **Taakbalk:** doorzichtig, eigen kleur, matglas, kleurverlopen, zuurstok of regenboog, iconen links, midden of rechts
 - **Versiering:** lampjes, sneeuw, bloesem, blaadjes, hartjes, belletjes, regen, slingers, sterretjes of een neonlijn
 - **Huisdier:** een kat, hond, eend, pinguïn of spookje dat over je taakbalk wandelt
-- **Achtergronden:** per scherm een andere foto, video, gif of ingebouwde live achtergrond
+- **Achtergronden:** per scherm een andere foto, video, gif, een van de 12 vaste achtergronden of een van de 14 live achtergronden
 - **Verkenner:** gekleurde vensterrand en titelbalk, hoeken, gekleurde mappen en weergaveopties
 - **Alles herstellen** zet je oorspronkelijke instellingen terug
 

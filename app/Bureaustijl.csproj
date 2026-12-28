@@ -10,7 +10,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>Bureaustijl</AssemblyName>
     <RootNamespace>Bureaustijl</RootNamespace>
-    <Version>0.6.1</Version>
+    <Version>0.7.0</Version>
     <Description>Taakbalk, achtergronden en Verkenner van Windows aanpassen</Description>
     <Product>Bureaustijl</Product>
     <AssemblyTitle>Bureaustijl</AssemblyTitle>
